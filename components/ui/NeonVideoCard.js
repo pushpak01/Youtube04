@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CirclePlay, User, Eye, Coins, Star, Heart, Share, Download } from 'lucide-react';
+import { CirclePlay, User } from 'lucide-react';
 
 export default function NeonVideoCard({ video, isMobile, onClick }) {
   const [isHovered, setIsHovered] = useState(false);
@@ -32,40 +32,10 @@ export default function NeonVideoCard({ video, isMobile, onClick }) {
             </div>
           </div>
 
-          {/* Hover Overlay with Actions */}
-          {isHovered && (
-            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent flex items-end p-6">
-              <div className="flex space-x-3 w-full">
-                <button
-                  onClick={(e) => { e.stopPropagation(); setIsLiked(!isLiked); }}
-                  className={`flex-1 py-3 rounded-xl transition-all duration-300 ${
-                    isLiked
-                      ? 'bg-pink-500 shadow-neon-pink'
-                      : 'bg-gray-800 hover:bg-pink-500/20'
-                  }`}
-                >
-                  <Heart size={20} className={`mx-auto ${isLiked ? 'text-white fill-white' : 'text-gray-400'}`} />
-                </button>
-                <button className="flex-1 py-3 bg-gray-800 rounded-xl hover:bg-cyan-500/20 transition-all duration-300">
-                  <Share size={20} className="text-cyan-400 mx-auto" />
-                </button>
-                <button className="flex-1 py-3 bg-gray-800 rounded-xl hover:bg-purple-500/20 transition-all duration-300">
-                  <Download size={20} className="text-purple-400 mx-auto" />
-                </button>
-              </div>
-            </div>
-          )}
-
           {/* Live Badge with Animation */}
           <div className="absolute top-4 left-4 bg-gradient-to-r from-red-500 to-pink-500 text-white text-xs px-3 py-2 rounded-full flex items-center space-x-2 shadow-neon-pink animate-pulse-glow">
             <div className="w-2 h-2 bg-white rounded-full animate-ping"></div>
             <span className="font-bold">LIVE</span>
-          </div>
-
-          {/* Token Reward Badge */}
-          <div className="absolute top-4 right-4 bg-gradient-to-r from-yellow-400 to-orange-500 text-black text-xs px-3 py-2 rounded-full flex items-center space-x-1 font-bold shadow-neon-pink">
-            <Coins size={14} />
-            <span>+25 SONIC</span>
           </div>
 
           {/* Duration */}
@@ -107,28 +77,6 @@ export default function NeonVideoCard({ video, isMobile, onClick }) {
           <h3 className="text-xl font-bold text-white line-clamp-2 mb-4 group-hover:text-transparent group-hover:bg-gradient-to-r group-hover:from-cyan-400 group-hover:to-purple-400 group-hover:bg-clip-text transition-all duration-500 leading-tight">
             {video.title}
           </h3>
-
-          {/* Engagement Metrics with Icons */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-6 text-sm">
-              <div className="flex items-center space-x-2 text-cyan-300">
-                <Eye size={16} />
-                <span>{video.views}</span>
-              </div>
-              <div className="flex items-center space-x-2 text-green-400 animate-pulse">
-                <Coins size={16} />
-                <span className="font-bold">Earn Rewards</span>
-              </div>
-              <div className="flex items-center space-x-2 text-yellow-400">
-                <Star size={16} />
-                <span>4.9</span>
-              </div>
-            </div>
-            <div className="flex items-center space-x-2 text-pink-400">
-              <Heart size={16} />
-              <span>2.4K</span>
-            </div>
-          </div>
         </div>
       </div>
     </div>

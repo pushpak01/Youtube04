@@ -7,7 +7,6 @@ import { useWallet } from '../context/WalletContext';
 import NeonHeader from '../components/layout/NeonHeader';
 import CategoriesBar from '../components/layout/CategoriesBar';
 import ParticleBackground from '../components/ui/ParticleBackground';
-import NeonFloatingButton from '../components/ui/NeonFloatingButton';
 import HeroSection from '../components/sections/HeroSection';
 import VideoGrid from '../components/sections/VideoGrid';
 import ProfileCreationModal from '../components/ProfileCreationModal';
@@ -105,9 +104,6 @@ export default function UltraSonicVision() {
           <VideoGrid isMobile={isMobile} router={router} />
         </main>
       </div>
-
-      {/* Enhanced Floating Action Button */}
-      <NeonFloatingButton />
 
       {/* Profile Creation Modal */}
       <ProfileCreationModal />

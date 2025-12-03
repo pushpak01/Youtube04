@@ -1,10 +1,10 @@
 {
   "_format": "hh-sol-cache-2",
   "files": {
-    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\contracts\\UserProfile.sol": {
-      "lastModificationDate": 1762476995746,
-      "contentHash": "d10a3f5f6c2566262872a5738c9aa175",
-      "sourceName": "contracts/UserProfile.sol",
+    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\contracts\\CreatorRegistry.sol": {
+      "lastModificationDate": 1764184156941,
+      "contentHash": "b9a64df6b61a48728e6e1464a861ba0c",
+      "sourceName": "contracts/CreatorRegistry.sol",
       "solcConfig": {
         "version": "0.8.19",
         "settings": {
@@ -12,6 +12,7 @@
             "enabled": true,
             "runs": 200
           },
+          "viaIR": true,
           "outputSelection": {
             "*": {
               "*": [
@@ -33,7 +34,80 @@
         "^0.8.19"
       ],
       "artifacts": [
-        "UserProfileDebug"
+        "CreatorRegistry"
+      ]
+    },
+    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\contracts\\UserProfile.sol": {
+      "lastModificationDate": 1764697354269,
+      "contentHash": "7c123431ae5f44b5fc9db49e4daec709",
+      "sourceName": "contracts/UserProfile.sol",
+      "solcConfig": {
+        "version": "0.8.19",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 200
+          },
+          "viaIR": true,
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        "^0.8.19"
+      ],
+      "artifacts": [
+        "UserProfile"
+      ]
+    },
+    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\contracts\\GasRelay.sol": {
+      "lastModificationDate": 1764697369565,
+      "contentHash": "2dd136c68d0788bd35a865b59f835454",
+      "sourceName": "contracts/GasRelay.sol",
+      "solcConfig": {
+        "version": "0.8.19",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 200
+          },
+          "viaIR": true,
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        "^0.8.19"
+      ],
+      "artifacts": [
+        "GasRelay",
+        "IUserProfile"
       ]
     }
   }

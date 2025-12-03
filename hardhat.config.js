@@ -1,4 +1,4 @@
-// hardhat.config.js - UPDATED
+// hardhat.config.js - CORRECTED
 require("@nomicfoundation/hardhat-toolbox");
 require("dotenv").config({ path: '.env.local' }); // SPECIFIC PATH
 
@@ -15,7 +15,8 @@ module.exports = {
       optimizer: {
         enabled: true,
         runs: 200
-      }
+      },
+      viaIR: true
     }
   },
   networks: {

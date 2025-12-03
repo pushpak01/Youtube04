@@ -8,7 +8,7 @@ const PROFILE_ABI = [
   "function getProfile(address user) external view returns (tuple(string storjProfileUrl, bytes32 legalNameHash, bool legalNameChanged, uint256 createdAt, uint256 nonce))"
 ];
 
-const PROFILE_CONTRACT_ADDRESS = process.env.PROFILE_CONTRACT_ADDRESS || '0x801897c550809C5c28A14cbb8b55aF45733b8524';
+const PROFILE_CONTRACT_ADDRESS = process.env.PROFILE_CONTRACT_ADDRESS;
 
 // Function to convert storj:// URL to downloadable URL
 const convertStorjUrlToDownloadable = (storjUrl) => {

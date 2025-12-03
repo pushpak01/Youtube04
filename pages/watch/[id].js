@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import Head from 'next/head';
 
 // Components
+import NeonHeader from '../../components/layout/NeonHeader';
 import VideoPlayer from '../../components/watch/VideoPlayer';
 import VideoInfo from '../../components/watch/VideoInfo';
 import CommentsSection from '../../components/watch/CommentsSection';
@@ -141,6 +142,17 @@ export default function WatchPage() {
   const [video, setVideo] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+      setIsScrolled(scrollTop > 100);
+    };
+
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   useEffect(() => {
     if (id) {
@@ -164,7 +176,7 @@ export default function WatchPage() {
       <div className="min-h-screen bg-dark-950 flex items-center justify-center">
         <div className="text-center">
           <div className="w-16 h-16 border-4 border-cyan-400 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-cyan-400 text-lg">Loading video...</p>
+          <p className="text-cyan-400 text-lg font-medium">Loading video...</p>
         </div>
       </div>
     );
@@ -172,14 +184,16 @@ export default function WatchPage() {
 
   if (error || !video) {
     return (
-      <div className="min-h-screen bg-dark-950 flex items-center justify-center">
-        <div className="text-center">
-          <div className="text-6xl mb-4">😕</div>
-          <h1 className="text-2xl font-bold text-white mb-2">Video Not Found</h1>
-          <p className="text-gray-400 mb-6">The video you're looking for doesn't exist.</p>
+      <div className="min-h-screen bg-dark-950 flex items-center justify-center px-4">
+        <div className="text-center max-w-md">
+          <div className="text-6xl mb-6">😕</div>
+          <h1 className="text-2xl font-bold text-white mb-4">Video Not Found</h1>
+          <p className="text-gray-400 mb-8 leading-relaxed">
+            The video you're looking for doesn't exist or may have been removed.
+          </p>
           <button
             onClick={() => router.push('/')}
-            className="bg-cyan-500 hover:bg-cyan-600 text-white px-6 py-3 rounded-2xl transition-colors"
+            className="bg-cyan-500 hover:bg-cyan-600 text-white px-8 py-3 rounded-2xl transition-all duration-300 font-medium shadow-lg hover:shadow-cyan-500/25"
           >
             Back to Home
           </button>
@@ -198,32 +212,52 @@ export default function WatchPage() {
         <meta property="og:image" content={video.thumbnail} />
       </Head>
 
-      <ParticleBackground />
-      <div className="fixed inset-0 cyber-grid opacity-20 pointer-events-none z-1"></div>
+      {/* Fixed Header with background that appears on scroll */}
+      <div className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        isScrolled ? 'bg-dark-950/95 backdrop-blur-md border-b border-cyan-500/20' : 'bg-transparent'
+      }`}>
+        <NeonHeader />
+      </div>
+
+      {/* Background elements - positioned behind content */}
+      <div className="fixed inset-0 z-0">
+        <ParticleBackground />
+        <div className="absolute inset-0 cyber-grid opacity-[0.15] pointer-events-none"></div>
+      </div>
 
       {/* Main Content */}
-      <div className="container mx-auto px-4 py-6">
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          {/* Video Player and Info - 3/4 width */}
-          <div className="lg:col-span-3 space-y-6">
-            {/* Video Player */}
-            <VideoPlayer video={video} />
+      <div className="relative z-10 pt-24 pb-8"> {/* Increased padding-top for better spacing */}
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-8"> {/* Increased gap for better spacing */}
 
-            {/* Video Information */}
-            <VideoInfo video={video} />
+            {/* Left Column - Video Player and Info */}
+            <div className="lg:col-span-3 space-y-8"> {/* Increased space-y for better vertical spacing */}
 
-            {/* Comments Section */}
-            <CommentsSection videoId={video.id} />
-          </div>
+              {/* Video Player Section */}
+              <section className="bg-dark-900/50 rounded-2xl border border-cyan-500/20 p-0 overflow-hidden shadow-2xl">
+                <VideoPlayer video={video} />
+              </section>
 
-          {/* Related Videos - 1/4 width */}
-          <div className="lg:col-span-1">
-            <RelatedVideos videos={mockRelatedVideos} currentVideoId={video.id} />
+              {/* Video Information Section */}
+              <section className="bg-dark-900/50 rounded-2xl border border-cyan-500/20 p-6 shadow-2xl">
+                <VideoInfo video={video} />
+              </section>
+
+              {/* Comments Section */}
+              <section className="bg-dark-900/50 rounded-2xl border border-cyan-500/20 p-6 shadow-2xl">
+                <CommentsSection videoId={video.id} />
+              </section>
+            </div>
+
+            {/* Right Column - Related Videos */}
+            <div className="lg:col-span-1">
+              <section className="bg-dark-900/50 rounded-2xl border border-cyan-500/20 p-6 shadow-2xl sticky top-32"> {/* Sticky positioning for better UX */}
+                <RelatedVideos videos={mockRelatedVideos} currentVideoId={video.id} />
+              </section>
+            </div>
           </div>
         </div>
       </div>
-
-      <ConnectionStatus />
     </div>
   );
 }

@@ -12,12 +12,19 @@
     "verify": "hardhat verify --network sonicTestnet"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.926.0",
+    "@account-abstraction/contracts": "^0.8.0",
+    "@aws-sdk/client-s3": "^3.940.0",
     "@aws-sdk/s3-request-presigner": "^3.926.0",
+    "@ethersproject/abi": "^5.8.0",
     "@ethersproject/hdnode": "^5.8.0",
+    "@ethersproject/providers": "^5.8.0",
     "@ethersproject/wallet": "^5.8.0",
+    "@openzeppelin/contracts": "^5.4.0",
+    "@openzeppelin/contracts-upgradeable": "^5.4.0",
     "ethers": "^6.15.0",
     "formidable": "^3.5.4",
+    "graphql": "^16.12.0",
+    "graphql-request": "^7.3.5",
     "lucide-react": "^0.545.0",
     "multer": "^2.0.2",
     "next": "15.5.4",
@@ -25,9 +32,11 @@
     "qrcode.react": "^4.2.0",
     "react": "19.1.0",
     "react-dom": "19.1.0",
-    "react-qr-code": "^2.0.18"
+    "react-qr-code": "^2.0.18",
+    "userop": "^0.4.0-beta.5"
   },
   "devDependencies": {
+    "@account-abstraction/sdk": "^0.6.0",
     "@eslint/eslintrc": "^3",
     "@nomicfoundation/hardhat-toolbox": "^4.0.0",
     "@tailwindcss/postcss": "^4",
@@ -35,7 +44,7 @@
     "dotenv": "^16.6.1",
     "eslint": "^9",
     "eslint-config-next": "15.5.4",
-    "hardhat": "^2.27.0",
+    "hardhat": "^2.27.1",
     "tailwindcss": "^4"
   }
 }

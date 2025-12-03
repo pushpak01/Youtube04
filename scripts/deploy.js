@@ -1,4 +1,4 @@
-// scripts/deploy.js - FIXED contract name
+// scripts/deploy.js - OPTIMIZED VERSION
 const { ethers } = require("hardhat");
 const fs = require("fs");
 const path = require("path");
@@ -16,131 +16,118 @@ function safeStringify(obj, indent = 2) {
 
 async function main() {
   console.log("🚀 Starting UserProfile contract deployment...");
-  console.log("🔧 Network:", network.name);
 
-  const networkInfo = await ethers.provider.getNetwork();
-  console.log("🔗 Chain ID:", networkInfo.chainId.toString());
-
-  // Get the deployer account
   const [deployer] = await ethers.getSigners();
-  console.log("📝 Deploying contracts with account:", deployer.address);
+  console.log("📝 Deployer:", deployer.address);
 
   const balance = await ethers.provider.getBalance(deployer.address);
-  console.log("💰 Account balance:", ethers.formatEther(balance), "SONIC");
+  console.log("💰 Balance:", ethers.formatEther(balance), "SONIC");
 
   if (balance === 0n) {
-    throw new Error("Insufficient balance for deployment");
+    throw new Error("❌ Insufficient balance for deployment");
   }
 
-  // List available contracts
-  console.log("📋 Checking available contracts...");
+  // SIMPLIFIED: Use exact contract name from your file
+  const contractName = "UserProfile";
+  console.log(`📄 Deploying contract: ${contractName}`);
 
-  // Try different possible contract names
-  const possibleContractNames = [
-    "UserProfileDebug",
-    "UserProfileSimple",
-    "UserProfile",
-    "UserProfileSignatureFixed"
-  ];
+  try {
+    const ContractFactory = await ethers.getContractFactory(contractName);
 
-  let ContractFactory;
-  let contractName;
+    // Deploy the contract
+    console.log("🛠️ Deploying...");
+    const contract = await ContractFactory.deploy();
 
-  for (const name of possibleContractNames) {
-    try {
-      console.log(`🔍 Trying contract: ${name}...`);
-      ContractFactory = await ethers.getContractFactory(name);
-      contractName = name;
-      console.log(`✅ Found contract: ${name}`);
-      break;
-    } catch (error) {
-      console.log(`❌ Contract ${name} not found: ${error.message}`);
+    console.log("📮 Tx hash:", contract.deploymentTransaction().hash);
+    console.log("⏳ Waiting for deployment...");
+
+    await contract.waitForDeployment();
+    const contractAddress = await contract.getAddress();
+
+    console.log("✅ Contract deployed!");
+    console.log("📌 Address:", contractAddress);
+
+    // Wait for confirmations
+    const receipt = await contract.deploymentTransaction().wait(2);
+    console.log("✅ Confirmed in block:", receipt.blockNumber);
+    console.log("⛽ Gas used:", receipt.gasUsed.toString());
+
+    // Save deployment info
+    const deploymentInfo = {
+      network: network.name,
+      chainId: (await ethers.provider.getNetwork()).chainId.toString(),
+      contractName: contractName,
+      contractAddress: contractAddress,
+      deployer: deployer.address,
+      transactionHash: contract.deploymentTransaction().hash,
+      blockNumber: receipt.blockNumber.toString(),
+      timestamp: new Date().toISOString(),
+      gasUsed: receipt.gasUsed.toString()
+    };
+
+    // Save to deployments directory
+    const deploymentsDir = path.join(__dirname, '..', 'deployments');
+    if (!fs.existsSync(deploymentsDir)) {
+      fs.mkdirSync(deploymentsDir, { recursive: true });
     }
+
+    // Create network-specific directory
+    const networkDir = path.join(deploymentsDir, network.name);
+    if (!fs.existsSync(networkDir)) {
+      fs.mkdirSync(networkDir, { recursive: true });
+    }
+
+    // Save deployment file
+    const deploymentFile = path.join(networkDir, 'UserProfile.json');
+    fs.writeFileSync(deploymentFile, safeStringify(deploymentInfo, 2));
+    console.log("💾 Deployment info saved to:", deploymentFile);
+
+    // Also save a latest reference
+    const latestFile = path.join(deploymentsDir, 'latest-deployment.json');
+    fs.writeFileSync(latestFile, safeStringify({
+      ...deploymentInfo,
+      deploymentFile: deploymentFile
+    }, 2));
+
+    console.log("\n🎉 DEPLOYMENT SUCCESSFUL!");
+    console.log("=".repeat(50));
+    console.log("📋 NEXT STEPS:");
+    console.log(`1. Add to .env.local:`);
+    console.log(`   PROFILE_CONTRACT_ADDRESS=${contractAddress}`);
+    console.log("");
+    console.log("2. Verify contract:");
+    console.log(`   npx hardhat verify --network sonic-testnet ${contractAddress}`);
+    console.log("");
+    console.log("3. Test the contract functions");
+    console.log("=".repeat(50));
+
+    return { contractAddress, contractName };
+
+  } catch (error) {
+    console.error("❌ Deployment failed:", error.message);
+
+    // More specific error handling
+    if (error.message.includes("contract name") || error.message.includes("not found")) {
+      console.log("\n🔍 Available contracts in artifacts/contracts/:");
+      const contractsDir = path.join(__dirname, '..', 'artifacts', 'contracts');
+      if (fs.existsSync(contractsDir)) {
+        const files = fs.readdirSync(contractsDir);
+        files.forEach(file => {
+          if (file.endsWith('.sol')) {
+            console.log(`   - ${file.replace('.sol', '')}`);
+          }
+        });
+      }
+    }
+
+    throw error;
   }
-
-  if (!ContractFactory) {
-    throw new Error("No valid contract found. Please check your contract names.");
-  }
-
-  console.log(`📄 Using contract: ${contractName}`);
-
-  // Estimate gas
-  console.log("⏳ Estimating deployment gas...");
-  const deploymentTx = await ContractFactory.getDeployTransaction();
-  const estimatedGas = await ethers.provider.estimateGas(deploymentTx);
-  console.log("⛽ Estimated gas:", estimatedGas.toString());
-
-  // Deploy the contract
-  console.log("🛠️ Deploying contract...");
-  const contract = await ContractFactory.deploy();
-
-  console.log("📮 Transaction hash:", contract.deploymentTransaction().hash);
-  console.log("⏳ Waiting for deployment confirmation...");
-
-  // Wait for deployment to complete
-  await contract.waitForDeployment();
-  const contractAddress = await contract.getAddress();
-
-  console.log("✅ Contract deployed successfully!");
-  console.log("📌 Contract address:", contractAddress);
-
-  // Wait for a few confirmations
-  console.log("🔍 Waiting for block confirmations...");
-  const receipt = await contract.deploymentTransaction().wait(3);
-  console.log("✅ Contract confirmed in block:", receipt.blockNumber.toString());
-  console.log("⛽ Gas used:", receipt.gasUsed.toString());
-
-  // Save deployment info to a file
-  const deploymentInfo = {
-    network: network.name,
-    chainId: networkInfo.chainId.toString(),
-    contractName: contractName,
-    contractAddress: contractAddress,
-    deployer: deployer.address,
-    transactionHash: contract.deploymentTransaction().hash,
-    blockNumber: receipt.blockNumber.toString(),
-    timestamp: new Date().toISOString(),
-    gasUsed: receipt.gasUsed.toString(),
-    totalCost: ethers.formatEther(receipt.gasUsed * receipt.gasPrice)
-  };
-
-  // Create deployments directory if it doesn't exist
-  const deploymentsDir = path.join(__dirname, '..', 'deployments');
-  if (!fs.existsSync(deploymentsDir)) {
-    fs.mkdirSync(deploymentsDir, { recursive: true });
-  }
-
-  // Save deployment info
-  const deploymentFile = path.join(deploymentsDir, `deployment-${network.name}-${Date.now()}.json`);
-  fs.writeFileSync(deploymentFile, safeStringify(deploymentInfo, 2));
-  console.log("💾 Deployment info saved to:", deploymentFile);
-
-  // Display next steps
-  console.log("\n🎉 Deployment completed successfully!");
-  console.log("=".repeat(50));
-  console.log("📋 NEXT STEPS:");
-  console.log("1. Update your environment file:");
-  console.log(`   Add to .env.local:`);
-  console.log(`   PROFILE_CONTRACT_ADDRESS=${contractAddress}`);
-  console.log("");
-  console.log("2. Verify the contract on block explorer:");
-  console.log(`   https://testnet.sonicscan.org/address/${contractAddress}`);
-  console.log("");
-  console.log("3. Restart your Next.js application:");
-  console.log("   npm run dev");
-  console.log("");
-  console.log("4. Test the profile creation functionality");
-  console.log("=".repeat(50));
-
-  return { contractAddress, contractName };
 }
 
-// Error handling
+// Execute deployment
 main()
   .then(({ contractAddress, contractName }) => {
-    console.log("\n✨ Deployment process finished!");
-    console.log(`📍 Contract: ${contractName}`);
-    console.log(`📍 Address: ${contractAddress}`);
+    console.log(`\n✨ ${contractName} deployed to: ${contractAddress}`);
   })
   .catch((error) => {
     console.error("❌ Deployment failed:", error);

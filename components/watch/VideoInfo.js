@@ -39,15 +39,6 @@ export default function VideoInfo({ video }) {
     setTipAmount('');
   };
 
-  const buyNFT = () => {
-    if (!isConnected) {
-      alert('Please connect your wallet to purchase NFT');
-      return;
-    }
-    // Implement NFT purchase logic
-    console.log(`Purchasing NFT for video ${video.id}`);
-  };
-
   return (
     <div className="bg-dark-800/50 backdrop-blur-lg rounded-3xl p-6 border border-cyan-400/20">
       {/* Video Title and Stats */}
@@ -119,17 +110,6 @@ export default function VideoInfo({ video }) {
             <Flag size={18} />
           </button>
         </div>
-
-        {/* NFT Purchase */}
-        {video.nft.available && (
-          <button
-            onClick={buyNFT}
-            className="flex items-center space-x-2 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white px-6 py-3 rounded-2xl transition-all shadow-lg shadow-purple-500/25 font-bold"
-          >
-            <Coins size={18} />
-            <span>Buy NFT - {video.nft.price}</span>
-          </button>
-        )}
       </div>
 
       {/* Channel Info and Description */}
@@ -178,14 +158,6 @@ export default function VideoInfo({ video }) {
                 #{tag}
               </span>
             ))}
-          </div>
-
-          {/* Earnings */}
-          <div className="mt-4 p-3 bg-yellow-500/20 rounded-xl border border-yellow-400/30">
-            <div className="flex items-center space-x-2 text-yellow-400">
-              <Coins size={16} />
-              <span className="font-bold">Creator Earnings: {video.earnings}</span>
-            </div>
           </div>
         </div>
       </div>

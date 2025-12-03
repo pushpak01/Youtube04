@@ -1,23 +1,36 @@
-// pages/api/profile/create.js - COMPLETE DEBUG VERSION
 import { ethers } from 'ethers';
+import {
+  createProfileViaGasRelay,
+  generateMessageHash,
+  getEthSignedMessageHash,
+  isNonceUsed,
+  checkProfileExists,
+  checkNicknameAvailable
+} from '../../../utils/contractInteraction';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  // Array to collect debug events
-  const debugEvents = [];
-
   try {
-    const { walletAddress, storjUrl, legalNameHash, nickname, signature } = req.body;
+    const {
+      walletAddress,
+      storjUrl,
+      nickname,
+      profilePictureId,
+      bio,
+      userSignature,
+      message
+    } = req.body;
 
     console.log('📥 Received profile creation request:', {
       walletAddress,
-      storjUrl: storjUrl?.substring(0, 50) + '...',
-      legalNameHash,
       nickname,
-      signatureLength: signature?.length
+      profilePictureId,
+      storjUrl: storjUrl?.substring(0, 50) + '...',
+      hasSignature: !!userSignature,
+      hasMessage: !!message
     });
 
     // Validate all required fields
@@ -29,53 +42,150 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Invalid Storj URL' });
     }
 
-    if (!legalNameHash || !ethers.isHexString(legalNameHash, 32)) {
-      return res.status(400).json({
-        error: 'Invalid legal name hash format. Must be 32 bytes hex string.'
-      });
-    }
-
-    if (!nickname || !signature) {
-      return res.status(400).json({ error: 'Missing required fields' });
+    if (!nickname) {
+      return res.status(400).json({ error: 'Nickname is required' });
     }
 
     if (nickname.length < 3 || nickname.length > 20) {
       return res.status(400).json({ error: 'Nickname must be 3-20 characters' });
     }
 
-    // IMPORTANT: Create the EXACT same message as frontend
-    const message = `Create Profile - ${storjUrl} - ${legalNameHash} - ${nickname} - ${walletAddress.toLowerCase()}`;
-    console.log('📝 Verifying message:', message);
-
-    let recoveredAddress;
-    try {
-      recoveredAddress = ethers.verifyMessage(message, signature);
-      console.log('✅ Signature verified. Recovered:', recoveredAddress);
-    } catch (sigError) {
-      console.error('❌ Signature verification failed:', sigError);
-      return res.status(401).json({ error: 'Invalid signature format' });
+    if (!profilePictureId || profilePictureId < 1 || profilePictureId > 5) {
+      return res.status(400).json({ error: 'Invalid profile picture ID. Must be 1-5.' });
     }
 
-    if (recoveredAddress.toLowerCase() !== walletAddress.toLowerCase()) {
-      console.error('❌ Signature mismatch:', {
-        recovered: recoveredAddress,
-        expected: walletAddress
+    // Validate bio length
+    if (bio && bio.length > 150) {
+      return res.status(400).json({ error: 'Bio must be 150 characters or less' });
+    }
+
+    // Check if profile already exists
+    console.log('🔍 Checking if profile exists...');
+    const exists = await checkProfileExists(walletAddress);
+    if (exists) {
+      return res.status(400).json({ error: 'Profile already exists for this wallet address' });
+    }
+
+    // Check if nickname is available
+    console.log('🔍 Checking nickname availability...');
+    const nicknameAvailable = await checkNicknameAvailable(nickname);
+    if (!nicknameAvailable) {
+      return res.status(400).json({ error: 'Nickname is already taken. Please choose another one.' });
+    }
+
+    console.log('✅ All pre-checks passed');
+
+    // ============================================================================
+    // GAS RELAY IMPLEMENTATION (User signs, we pay gas)
+    // ============================================================================
+
+    // Generate unique nonce (using timestamp + random to ensure uniqueness)
+    const nonce = Math.floor(Date.now() / 1000) + Math.floor(Math.random() * 1000);
+    console.log('🔢 Generated nonce:', nonce);
+
+    // Check if nonce is already used (should be unique with timestamp + random)
+    const nonceUsed = await isNonceUsed(walletAddress, nonce);
+    if (nonceUsed) {
+      console.log('⚠️ Nonce conflict, generating new nonce...');
+      // Generate new nonce if conflict (very rare)
+      const newNonce = nonce + 1;
+      return res.status(400).json({
+        error: 'Please try again',
+        retry: true,
+        newNonce: newNonce
       });
-      return res.status(401).json({ error: 'Signature verification failed' });
     }
 
-    // Create wallet and contract instance
+    // If user signature is provided, use gas relay
+    if (userSignature && message) {
+      console.log('🎯 Using Gas Relay System...');
+
+      try {
+        // Verify user signature matches the message
+        console.log('🔐 Verifying user signature...');
+        const recoveredAddress = ethers.verifyMessage(message, userSignature);
+
+        if (recoveredAddress.toLowerCase() !== walletAddress.toLowerCase()) {
+          console.error('❌ Signature verification failed:', {
+            recovered: recoveredAddress,
+            expected: walletAddress
+          });
+          return res.status(401).json({
+            error: 'Signature verification failed. Please sign with your connected wallet.'
+          });
+        }
+
+        console.log('✅ Signature verified successfully');
+
+        // Generate the exact message hash that the contract will use
+        console.log('🔑 Generating contract message hash...');
+        const contractMessageHash = await generateMessageHash(
+          walletAddress,
+          storjUrl,
+          nickname,
+          profilePictureId,
+          bio || "",
+          nonce
+        );
+
+        console.log('📝 Contract message hash generated');
+
+        // Use Gas Relay to create profile (User signed, we pay gas)
+        console.log('🔄 Calling gas relay contract...');
+        const result = await createProfileViaGasRelay(
+          walletAddress,
+          storjUrl,
+          nickname,
+          profilePictureId,
+          bio || "",
+          nonce,
+          userSignature
+        );
+
+        console.log('✅ Gas relay profile creation successful!', {
+          transactionHash: result.transaction.hash,
+          blockNumber: result.receipt.blockNumber,
+          user: walletAddress
+        });
+
+        return res.status(200).json({
+          success: true,
+          transactionHash: result.transaction.hash,
+          blockNumber: result.receipt.blockNumber,
+          gasUsed: result.receipt.gasUsed.toString(),
+          profileOwner: walletAddress,
+          gasRelay: true,
+          message: 'Profile created successfully via gas relay! Your wallet initiated the transaction.',
+          details: {
+            method: 'gas_relay',
+            userInitiated: true,
+            gasSponsored: true,
+            relayUsed: true
+          }
+        });
+
+      } catch (relayError) {
+        console.error('❌ Gas relay failed, falling back to admin creation:', relayError);
+        // Fall through to admin creation
+      }
+    }
+
+    // ============================================================================
+    // FALLBACK: ADMIN CREATION (We pay gas directly)
+    // ============================================================================
+
+    console.log('🔄 Using Admin Creation (Fallback)...');
+
+    // Create wallet and contract instance (OWNER PAYS GAS)
     const provider = new ethers.JsonRpcProvider(process.env.SONIC_RPC_URL);
     const wallet = new ethers.Wallet(process.env.DEPLOYER_PRIVATE_KEY, provider);
 
+    console.log('👛 Using owner wallet:', await wallet.getAddress());
+
     const PROFILE_ABI = [
-      "function createProfile(string memory storjUrl, bytes32 legalNameHash, string memory nickname, bytes calldata signature) external",
+      "function adminCreateProfile(address user, string calldata storjUrl, string calldata nickname, uint256 profilePictureId, string calldata bio) external",
       "function profileExists(address) external view returns (bool)",
-      "function testMessage(string memory storjUrl, bytes32 legalNameHash, string memory nickname) external view returns (string memory)",
-      "event ProfileCreated(address indexed user, string storjUrl, uint256 timestamp)",
-      "event Debug(string message, bytes32 data, address addr)",
-      "event DebugMessage(string message)",
-      "event DebugHash(bytes32 hash)"
+      "function isNicknameAvailable(string calldata nickname) external view returns (bool)"
     ];
 
     const contract = new ethers.Contract(
@@ -84,107 +194,30 @@ export default async function handler(req, res) {
       wallet
     );
 
-    // Check if profile already exists
-    const exists = await contract.profileExists(walletAddress);
-    if (exists) {
-      return res.status(400).json({ error: 'Profile already exists' });
+    console.log('📋 Contract address:', process.env.PROFILE_CONTRACT_ADDRESS);
+
+    // Double-check profile existence (race condition protection)
+    const finalExistsCheck = await contract.profileExists(walletAddress);
+    if (finalExistsCheck) {
+      return res.status(400).json({ error: 'Profile was just created for this wallet. Please refresh.' });
     }
 
-    console.log('⏳ Creating profile on blockchain...', {
-      contractAddress: process.env.PROFILE_CONTRACT_ADDRESS,
-      legalNameHash
-    });
-
-    // Convert signature to bytes format
-    const signatureBytes = ethers.getBytes(signature);
-
-    // Debug logging
-    console.log('🔍 Final parameters:', {
-      storjUrl: storjUrl.length,
-      legalNameHash,
-      legalNameHashLength: legalNameHash.length,
-      nickname: nickname.length,
-      signatureBytesLength: signatureBytes.length
-    });
-
-    // TEST: Call testMessage function to see what message the contract constructs
-    try {
-      console.log('🧪 Testing message construction in contract...');
-      const contractMessage = await contract.testMessage(storjUrl, legalNameHash, nickname);
-      console.log('📝 Contract constructs message:', contractMessage);
-      console.log('📝 Frontend constructed message:', message);
-      console.log('🔍 Messages match:', contractMessage === message);
-    } catch (testError) {
-      console.log('⚠️ Could not test message construction:', testError.message);
+    // Double-check nickname availability
+    const finalNicknameCheck = await contract.isNicknameAvailable(nickname);
+    if (!finalNicknameCheck) {
+      return res.status(400).json({ error: 'Nickname was just taken. Please choose another one.' });
     }
 
-    // TEST: Use callStatic to simulate the transaction
-    try {
-      console.log('🧪 Testing with callStatic (simulation)...');
-      await contract.createProfile.staticCall(
-        storjUrl,
-        legalNameHash,
-        nickname,
-        signatureBytes
-      );
-      console.log('✅ callStatic simulation succeeded');
-    } catch (staticError) {
-      console.error('❌ callStatic simulation failed:', staticError);
-      debugEvents.push({ type: 'callStaticError', error: staticError.message });
-
-      // Try to get more detailed error information
-      if (staticError.info && staticError.info.error) {
-        console.error('📋 Detailed error:', staticError.info.error);
-      }
-      if (staticError.reason) {
-        console.error('📋 Revert reason:', staticError.reason);
-      }
-
-      return res.status(400).json({
-        error: 'Contract simulation failed: ' + staticError.message,
-        simulationError: staticError.message
-      });
-    }
-
-    // Set up event listeners for debug events
-    const eventListeners = [];
-
-    const debugListener = contract.on("Debug", (message, data, addr) => {
-      const event = { type: 'Debug', message, data, addr, timestamp: Date.now() };
-      console.log('🔍 Contract Debug:', event);
-      debugEvents.push(event);
-    });
-
-    const debugMessageListener = contract.on("DebugMessage", (message) => {
-      const event = { type: 'DebugMessage', message, timestamp: Date.now() };
-      console.log('🔍 Contract DebugMessage:', event);
-      debugEvents.push(event);
-    });
-
-    const debugHashListener = contract.on("DebugHash", (hash) => {
-      const event = { type: 'DebugHash', hash, timestamp: Date.now() };
-      console.log('🔍 Contract DebugHash:', event);
-      debugEvents.push(event);
-    });
-
-    const profileCreatedListener = contract.on("ProfileCreated", (user, storjUrl, timestamp) => {
-      const event = { type: 'ProfileCreated', user, storjUrl, timestamp, timestamp: Date.now() };
-      console.log('✅ Contract ProfileCreated:', event);
-      debugEvents.push(event);
-    });
-
-    eventListeners.push(debugListener, debugMessageListener, debugHashListener, profileCreatedListener);
-
-    // Create profile on blockchain with higher gas
-    console.log('🔄 Calling contract createProfile...');
-    const tx = await contract.createProfile(
+    // Create profile on blockchain - OWNER PAYS GAS
+    console.log('⛽ Creating profile (admin pays gas)...');
+    const tx = await contract.adminCreateProfile(
+      walletAddress,
       storjUrl,
-      legalNameHash,
       nickname,
-      signatureBytes,
+      profilePictureId,
+      bio || "",
       {
-        gasLimit: 1500000, // Increased gas limit
-        gasPrice: ethers.parseUnits('5', 'gwei') // Higher gas price
+        gasLimit: 350000
       }
     );
 
@@ -194,65 +227,76 @@ export default async function handler(req, res) {
     console.log('⏳ Waiting for transaction confirmation...');
     const receipt = await tx.wait();
 
-    // Remove event listeners
-    try {
-      contract.removeAllListeners();
-    } catch (cleanupError) {
-      console.log('⚠️ Event listener cleanup warning:', cleanupError.message);
-    }
-
-    // Log all debug events captured
-    console.log('📋 Total debug events captured:', debugEvents.length);
-    debugEvents.forEach((event, index) => {
-      console.log(`🔍 Event ${index}:`, event);
+    console.log('✅ Transaction confirmed!', {
+      blockNumber: receipt.blockNumber,
+      gasUsed: receipt.gasUsed.toString(),
+      profileOwner: walletAddress,
+      transactionSender: await wallet.getAddress()
     });
-
-    console.log('✅ Transaction confirmed in block:', receipt.blockNumber);
-    console.log('⛽ Gas used:', receipt.gasUsed.toString());
-    console.log('💸 Effective gas price:', ethers.formatUnits(receipt.gasPrice, 'gwei'), 'gwei');
 
     return res.status(200).json({
       success: true,
       transactionHash: tx.hash,
       blockNumber: receipt.blockNumber,
-      contractAddress: process.env.PROFILE_CONTRACT_ADDRESS,
       gasUsed: receipt.gasUsed.toString(),
-      debugEvents: debugEvents // Include debug events in response for debugging
+      profileOwner: walletAddress,
+      transactionSender: await wallet.getAddress(),
+      gasRelay: false,
+      message: 'Profile created successfully! Gas fees were covered by the platform.',
+      details: {
+        method: 'admin_fallback',
+        userInitiated: false,
+        gasSponsored: true,
+        relayUsed: false
+      }
     });
 
   } catch (error) {
     console.error('❌ Profile creation error:', error);
 
-    // Log any debug events that were captured before the error
-    if (debugEvents.length > 0) {
-      console.log('📋 Debug events before error:', debugEvents);
-    }
+    // Enhanced error handling with specific messages
+    let errorMessage = 'Failed to create profile';
+    let statusCode = 500;
 
-    // Handle specific contract errors
     if (error.reason) {
-      return res.status(400).json({
-        error: error.reason,
-        debugEvents
-      });
+      errorMessage = error.reason;
+      statusCode = 400;
+    } else if (error.info && error.info.error) {
+      errorMessage = error.info.error.message;
+      statusCode = 400;
+    } else if (error.code === 'CALL_EXCEPTION') {
+      errorMessage = 'Transaction failed. This usually means the profile already exists or nickname is taken.';
+      statusCode = 400;
+    } else if (error.code === 'INSUFFICIENT_FUNDS') {
+      errorMessage = 'Insufficient funds for gas. Please contact support.';
+      statusCode = 500;
+    } else if (error.code === 'NETWORK_ERROR') {
+      errorMessage = 'Network error. Please check your connection and try again.';
+      statusCode = 500;
+    } else if (error.message?.includes('signature')) {
+      errorMessage = 'Signature verification failed. Please try signing again.';
+      statusCode = 401;
+    } else if (error.message?.includes('nonce')) {
+      errorMessage = 'Please try again. Temporary issue with transaction nonce.';
+      statusCode = 400;
+    } else {
+      errorMessage = error.message || 'Unknown error occurred';
     }
 
-    if (error.info && error.info.error) {
-      return res.status(400).json({
-        error: error.info.error.message,
-        debugEvents
-      });
-    }
+    // Log detailed error for debugging
+    console.error('🔍 Error details:', {
+      message: error.message,
+      code: error.code,
+      reason: error.reason,
+      stack: error.stack
+    });
 
-    if (error.code === 'CALL_EXCEPTION') {
-      return res.status(400).json({
-        error: 'Transaction reverted. This usually means: profile already exists, nickname taken, or signature verification failed.',
-        debugEvents
-      });
-    }
-
-    return res.status(500).json({
-      error: 'Failed to create profile: ' + error.message,
-      debugEvents
+    return res.status(statusCode).json({
+      error: errorMessage,
+      details: process.env.NODE_ENV === 'development' ? {
+        originalError: error.message,
+        code: error.code
+      } : undefined
     });
   }
 }
