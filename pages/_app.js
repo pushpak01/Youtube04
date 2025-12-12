@@ -1,18 +1,18 @@
 import '../styles/globals.css';
-import { WalletProvider } from '../context/WalletContext';
-import WalletSelectionModal from '../components/WalletSelectionModal';
-import WalletConnectQR from '../components/WalletConnectQR';
+import { SonicWalletProvider } from '../context/SonicWalletContext';
+import SonicAuthModal from '../components/auth/SonicAuthModal';
+import ConnectionStatus from '../components/ConnectionStatus';
 import ProfileCreationModal from '../components/ProfileCreationModal';
 import NetworkAlert from '../components/NetworkAlert';
 
 export default function MyApp({ Component, pageProps }) {
   return (
-    <WalletProvider>
+    <SonicWalletProvider>
       <Component {...pageProps} />
-      <WalletSelectionModal />
-      <WalletConnectQR />
+      <ConnectionStatus />
+      <SonicAuthModal />
       <ProfileCreationModal />
       <NetworkAlert />
-    </WalletProvider>
+    </SonicWalletProvider>
   );
 }

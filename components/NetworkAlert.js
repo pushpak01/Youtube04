@@ -1,93 +1,29 @@
-import { useState, useEffect } from 'react';
-import { AlertTriangle, CheckCircle, X, RefreshCw } from 'lucide-react';
-import { useWallet } from '../context/WalletContext';
-import { NETWORK_NAMES } from '../utils/networks';
+import { AlertCircle, Wifi, CheckCircle } from 'lucide-react';
+import { useSonicWallet } from '../context/SonicWalletContext';
 
 export default function NetworkAlert() {
-  const {
-    isConnected,
-    currentNetwork,
-    isCorrectNetwork,
-    switchToSonicNetwork,
-    getProviderForWalletType
-  } = useWallet();
+  const { isCorrectNetwork, currentNetwork } = useSonicWallet();
 
-  const [isVisible, setIsVisible] = useState(false);
-  const [isSwitching, setIsSwitching] = useState(false);
+  // With Sonic deterministic wallets, we're always on the correct network
+  if (isCorrectNetwork) return null;
 
-  useEffect(() => {
-    if (isConnected && !isCorrectNetwork) {
-      setIsVisible(true);
-    } else {
-      setIsVisible(false);
-    }
-  }, [isConnected, isCorrectNetwork]);
-
-  const handleSwitchNetwork = async () => {
-    try {
-      setIsSwitching(true);
-      const provider = getProviderForWalletType();
-      if (provider) {
-        await switchToSonicNetwork(provider);
-        // The network change will be detected by the chainChanged listener
-      }
-    } catch (error) {
-      console.error('Failed to switch network:', error);
-      alert(`Failed to switch network: ${error.message}`);
-    } finally {
-      setIsSwitching(false);
-    }
-  };
-
-  const getNetworkName = (chainId) => {
-    return NETWORK_NAMES[chainId] || `Unknown Network (${chainId})`;
-  };
-
-  if (!isVisible) return null;
-
+  // This should rarely happen, but keep as safety
   return (
-    <div className="fixed top-4 left-1/2 transform -translate-x-1/2 z-50 max-w-md w-full mx-4 animate-fade-in">
-      <div className="bg-yellow-500/95 backdrop-blur-sm border border-yellow-400 rounded-2xl p-4 shadow-2xl shadow-yellow-500/25">
+    <div className="fixed bottom-4 right-4 z-40 animate-pulse">
+      <div className="bg-yellow-500/20 border border-yellow-500/50 rounded-lg p-4 max-w-sm">
         <div className="flex items-start space-x-3">
-          <AlertTriangle size={24} className="text-yellow-800 mt-0.5 flex-shrink-0" />
-          <div className="flex-1">
-            <h4 className="text-yellow-900 font-bold text-sm mb-1">
-              Wrong Network Detected
-            </h4>
-            <p className="text-yellow-800 text-sm mb-2">
-              You're connected to <strong>{getNetworkName(currentNetwork)}</strong> but need to be on <strong>Sonic Testnet</strong> to use all features.
+          <AlertCircle className="text-yellow-400 mt-0.5 flex-shrink-0" size={20} />
+          <div>
+            <h4 className="text-white font-semibold">Network Issue</h4>
+            <p className="text-yellow-300 text-sm mt-1">
+              You should be on Sonic Testnet (14601).
+              Current network: {currentNetwork || 'Unknown'}
             </p>
-            <div className="flex items-center space-x-2">
-              <button
-                onClick={handleSwitchNetwork}
-                disabled={isSwitching}
-                className="flex items-center space-x-2 px-4 py-2 bg-yellow-700 hover:bg-yellow-800 disabled:bg-yellow-600 text-white text-sm font-semibold rounded-lg transition-colors"
-              >
-                {isSwitching ? (
-                  <>
-                    <RefreshCw size={16} className="animate-spin" />
-                    <span>Switching...</span>
-                  </>
-                ) : (
-                  <span>Switch to Sonic Testnet</span>
-                )}
-              </button>
-              <button
-                onClick={() => setIsVisible(false)}
-                disabled={isSwitching}
-                className="px-3 py-2 bg-yellow-600/50 hover:bg-yellow-600 disabled:opacity-50 text-yellow-800 text-sm rounded-lg transition-colors"
-              >
-                Dismiss
-              </button>
+            <div className="mt-2 flex items-center space-x-2 text-yellow-300">
+              <Wifi size={14} />
+              <span className="text-xs">Sonic deterministic wallets work on any network</span>
             </div>
           </div>
-          <button
-            onClick={() => setIsVisible(false)}
-            disabled={isSwitching}
-            className="p-1 hover:bg-yellow-600/50 rounded transition-colors disabled:opacity-50"
-          >
-            <X size={16} className="text-yellow-800" />
-          </button>
         </div>
       </div>
     </div>

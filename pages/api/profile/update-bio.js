@@ -1,117 +1,105 @@
-import { ethers } from 'ethers';
+// pages/api/profile/update-bio.js
+
+import { ethers } from "ethers";
+import { sonicAuthServer } from "../../../server/sonic-auth-server";
+import { sonicERC4337 } from "../../../utils/sonic/erc4337";
+import UserProfileABI from "../../../artifacts/contracts/UserProfile.sol/UserProfile.json";
+
+const RPC = process.env.NEXT_PUBLIC_SONIC_BUNDLER_URL;
+const ENTRY = process.env.NEXT_PUBLIC_SONIC_ENTRY_POINT_ADDRESS;
+const PROFILE = process.env.NEXT_PUBLIC_USER_PROFILE_ADDRESS;
+const PAYMASTER = process.env.NEXT_PUBLIC_SONIC_PAYMASTER_ADDRESS;
+const CHAIN_RPC = process.env.NEXT_PUBLIC_SONIC_CHAIN_RPC; // MUST be defined
 
 export default async function handler(req, res) {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' });
-  }
-
   try {
-    const { walletAddress, newBio } = req.body;
+    if (req.method !== "POST")
+      return res.status(405).json({ success: false, error: "Method not allowed" });
 
-    console.log('📝 Received bio update request:', {
-      walletAddress,
-      newBioLength: newBio?.length
-    });
+    const { username, password, newBio } = req.body;
 
-    // Validation
-    if (!walletAddress || !ethers.isAddress(walletAddress)) {
-      return res.status(400).json({ error: 'Invalid wallet address' });
-    }
-
-    if (newBio && newBio.length > 150) {
-      return res.status(400).json({ error: 'Bio must be 150 characters or less' });
-    }
-
-    // Create provider and wallet
-    const provider = new ethers.JsonRpcProvider(process.env.SONIC_RPC_URL);
-    const wallet = new ethers.Wallet(process.env.DEPLOYER_PRIVATE_KEY, provider);
-
-    const PROFILE_ABI = [
-      "function updateBio(string calldata newBio) external",
-      "function getBioChangeCount(address user) external view returns (uint256)",
-      "function getRemainingBioChanges(address user) external view returns (uint256)",
-      "function profileExists(address user) external view returns (bool)"
-    ];
-
-    const contract = new ethers.Contract(
-      process.env.PROFILE_CONTRACT_ADDRESS,
-      PROFILE_ABI,
-      wallet
-    );
-
-    // Check if profile exists
-    const exists = await contract.profileExists(walletAddress);
-    if (!exists) {
-      return res.status(404).json({ error: 'Profile not found' });
-    }
-
-    // Check current bio change count
-    const currentBioChangeCount = await contract.getBioChangeCount(walletAddress);
-    console.log('🔢 Current bio change count:', Number(currentBioChangeCount));
-
-    if (currentBioChangeCount >= 3) {
+    // -----------------------------
+    // 1) Validate input
+    //------------------------------
+    if (!username || !password || newBio === undefined) {
       return res.status(400).json({
-        error: 'Maximum bio changes (3) reached',
-        changeCount: Number(currentBioChangeCount)
+        success: false,
+        error: "Missing username, password or newBio",
       });
     }
 
-    // Execute bio update
-    console.log('🔄 Calling contract updateBio...');
-    const tx = await contract.updateBio(
-      newBio || "",
-      {
-        gasLimit: 200000
-      }
-    );
+    if (newBio.length > 150) {
+      return res.status(400).json({
+        success: false,
+        error: "Bio exceeds 150 character limit",
+      });
+    }
 
-    console.log('📮 Transaction sent:', tx.hash);
+    // -----------------------------
+    // 2) Derive deterministic EO owner wallet
+    //------------------------------
+    const derived = sonicAuthServer.deriveWalletFromCreds(username, password);
 
-    // Wait for confirmation
-    console.log('⏳ Waiting for transaction confirmation...');
-    const receipt = await tx.wait();
+    if (!derived.privateKey)
+      return res.status(400).json({
+        success: false,
+        error: "Invalid Sonic credentials",
+      });
 
-    console.log('✅ Transaction confirmed in block:', receipt.blockNumber);
-    console.log('⛽ Gas used:', receipt.gasUsed.toString());
+    const ownerWallet = new ethers.Wallet(derived.privateKey);
+    const owner = derived.address;
 
-    // Get updated change count
-    const updatedChangeCount = await contract.getBioChangeCount(walletAddress);
-    const remainingChanges = await contract.getRemainingBioChanges(walletAddress);
+    // -----------------------------
+    // 3) Predict Smart Account Address
+    //------------------------------
+    const salt = sonicERC4337.stringToSalt(owner);
+    const smartAccount = await sonicERC4337.predictAddress(owner, salt);
+
+    // -----------------------------
+    // 4) Encode updateBio() function call
+    //------------------------------
+    const iface = new ethers.Interface(UserProfileABI.abi);
+    const callData = iface.encodeFunctionData("updateBio", [newBio]);
+
+    // -----------------------------
+    // 5) Ensure account deployment (initCode if required)
+    //------------------------------
+    const initCode = await sonicERC4337.getInitCode(owner, salt);
+
+    // -----------------------------
+    // 6) Build gasless UserOperation
+    //------------------------------
+    const userOp = await sonicERC4337.buildUserOp({
+      sender: smartAccount,
+      initCode,
+      callData,
+      ownerWallet,
+      paymaster: PAYMASTER,
+    });
+
+    // -----------------------------
+    // 7) Send UO → Bundler
+    //------------------------------
+    const bundler = new ethers.JsonRpcProvider(RPC);
+
+    const userOpHash = await bundler.send("eth_sendUserOperation", [
+      userOp,
+      ENTRY,
+    ]);
 
     return res.status(200).json({
       success: true,
-      transactionHash: tx.hash,
-      newBio: newBio || "",
-      bioChangeCount: Number(updatedChangeCount),
-      remainingBioChanges: Number(remainingChanges),
-      blockNumber: receipt.blockNumber,
-      gasUsed: receipt.gasUsed.toString()
+      action: "bio_update_submitted",
+      newBio,
+      userOpHash,
+      smartAccount,
     });
 
-  } catch (error) {
-    console.error('❌ Error updating bio:', error);
-
-    // Handle specific contract errors
-    if (error.reason) {
-      return res.status(400).json({
-        error: error.reason
-      });
-    }
-
-    if (error.info && error.info.error) {
-      return res.status(400).json({
-        error: error.info.error.message
-      });
-    }
-
-    if (error.code === 'CALL_EXCEPTION') {
-      return res.status(400).json({
-        error: 'Transaction reverted. This usually means: bio change limit reached or bio too long.'
-      });
-    }
-
+  } catch (err) {
+    console.error("❌ update-bio error:", err);
     return res.status(500).json({
-      error: 'Failed to update bio: ' + error.message
+      success: false,
+      error: err.message || "Server error",
     });
   }
 }

@@ -1,73 +1,53 @@
-import { ethers } from 'ethers';
+// pages/api/profile/nickname-change-count.js
+
+import { ethers } from "ethers";
+import UserProfileABI from "../../../artifacts/contracts/UserProfile.sol/UserProfile.json";
+
+const PROFILE = process.env.NEXT_PUBLIC_USER_PROFILE_ADDRESS;
+const RPC = process.env.NEXT_PUBLIC_SONIC_CHAIN_RPC; // Must be normal chain RPC, NOT bundler
 
 export default async function handler(req, res) {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' });
-  }
-
   try {
-    const { walletAddress } = req.body;
-
-    if (!walletAddress || !ethers.isAddress(walletAddress)) {
-      return res.status(400).json({ error: 'Invalid wallet address' });
+    if (req.method !== "POST") {
+      return res.status(405).json({ success: false, error: "Method Not Allowed" });
     }
 
-    // Create provider and wallet
-    const provider = new ethers.JsonRpcProvider(process.env.SONIC_RPC_URL);
-    const wallet = new ethers.Wallet(process.env.DEPLOYER_PRIVATE_KEY, provider);
+    const { walletAddress } = req.body;
 
-    // Updated ABI with new functions
-    const PROFILE_ABI = [
-      "function getNicknameChangeCount(address user) external view returns (uint256)",
-      "function getProfile(address user) external view returns (tuple(string storjProfileUrl, bytes32 legalNameHash, bool legalNameChanged, uint256 createdAt, uint256 nonce, uint256 nicknameChangeCount, string currentNickname, uint256 profilePictureId))",
-      "function profileExists(address user) external view returns (bool)"
-    ];
-
-    const contract = new ethers.Contract(
-      process.env.PROFILE_CONTRACT_ADDRESS,
-      PROFILE_ABI,
-      wallet
-    );
-
-    // Check if profile exists
-    const exists = await contract.profileExists(walletAddress);
-    if (!exists) {
-      return res.status(404).json({
-        error: 'Profile not found',
-        changeCount: 0,
-        nonce: 0
+    if (!walletAddress) {
+      return res.status(400).json({
+        success: false,
+        error: "Missing walletAddress",
       });
     }
 
-    // Get both change count and profile data
-    const [changeCount, profile] = await Promise.all([
-      contract.getNicknameChangeCount(walletAddress),
-      contract.getProfile(walletAddress)
-    ]);
+    if (!ethers.isAddress(walletAddress)) {
+      return res.status(400).json({
+        success: false,
+        error: "Invalid wallet address",
+      });
+    }
 
-    console.log('📊 Nickname change count fetched:', {
+    // RPC Provider
+    const provider = new ethers.JsonRpcProvider(RPC);
+
+    // Contract instance
+    const contract = new ethers.Contract(PROFILE, UserProfileABI.abi, provider);
+
+    // Call function: getNicknameChangeCount(address)
+    const count = await contract.getNicknameChangeCount(walletAddress);
+
+    return res.status(200).json({
+      success: true,
       walletAddress,
-      changeCount: Number(changeCount),
-      nonce: Number(profile.nonce)
+      changeCount: Number(count),
     });
 
-    return res.status(200).json({
-      changeCount: Number(changeCount),
-      nonce: Number(profile.nonce),
-      currentNickname: profile.currentNickname,
-      profilePictureId: Number(profile.profilePictureId)
-    });
-
-  } catch (error) {
-    console.error('❌ Error fetching nickname change count:', error);
-
-    // Return default values instead of error for better UX
-    return res.status(200).json({
-      changeCount: 0,
-      nonce: 0,
-      currentNickname: '',
-      profilePictureId: 1,
-      error: error.message
+  } catch (err) {
+    console.error("❌ nickname-change-count error:", err);
+    return res.status(500).json({
+      success: false,
+      error: err.message || "Server error",
     });
   }
 }

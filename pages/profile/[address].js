@@ -1,7 +1,7 @@
-// pages/profile/[address].js - UPDATED VERSION
 import { useRouter } from 'next/router';
 import { useState, useEffect } from 'react';
-import { useWallet } from '../../context/WalletContext';
+import { useSonicWallet } from '../../context/SonicWalletContext';
+
 import ParticleBackground from '../../components/ui/ParticleBackground';
 import ProfileHeader from '../../components/profile/ProfileHeader';
 import ProfileTabs from '../../components/profile/ProfileTabs';
@@ -13,7 +13,12 @@ import ErrorState from '../../components/profile/ErrorState';
 export default function ProfilePage() {
   const router = useRouter();
   const { address } = router.query;
-  const { walletAddress, disconnectWallet, isConnected } = useWallet();
+
+  const {
+    isAuthenticated,
+    userInfo,
+    logout
+  } = useSonicWallet();
 
   const [profile, setProfile] = useState(null);
   const [profileData, setProfileData] = useState(null);
@@ -23,12 +28,14 @@ export default function ProfilePage() {
   const [copiedAddress, setCopiedAddress] = useState(false);
   const [activeTab, setActiveTab] = useState('overview');
 
+  // NEW: Smart account address (NOT EOA)
+  const currentUserAddress = userInfo?.smartAccountAddress || null;
+
   useEffect(() => {
     console.log('🔄 Profile page mounted with address:', address);
     if (address) {
       loadProfile();
     } else {
-      console.log('❌ No address parameter found');
       setLoading(false);
     }
   }, [address]);
@@ -37,55 +44,39 @@ export default function ProfilePage() {
     try {
       setLoading(true);
       setError('');
-      console.log('📡 Loading profile for address:', address);
 
-      // Add a small loading delay for better UX
-      await new Promise(resolve => setTimeout(resolve, 500));
+      await new Promise(res => setTimeout(res, 400));
 
       const response = await fetch('/api/profile/check', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ walletAddress: address })
+        body: JSON.stringify({ walletAddress: address }) // ALWAYS smart account
       });
 
-      console.log('📡 API Response status:', response.status);
-
       const data = await response.json();
-      console.log('📡 API Response data:', data);
 
-      if (!response.ok) {
-        throw new Error(data.error || 'Failed to load profile');
-      }
+      if (!response.ok) throw new Error(data.error || 'Failed to load profile');
 
       if (!data.exists) {
-        setError('Profile not found. This address has not created a profile yet.');
+        setError('Profile not found for this address.');
         setProfile(null);
         setProfileData(null);
         return;
       }
 
-      if (data.error) {
-        setError(data.error);
-        return;
-      }
-
-      // Handle the profile data structure
-      console.log('✅ Profile data received:', data);
-
-      // Set both profile and profileData for compatibility
       setProfile(data.profile);
-      setProfileData(data.profile); // Use the same data for both
+      setProfileData(data.profile);
 
-    } catch (error) {
-      console.error('❌ Error loading profile:', error);
-      setError('Failed to load profile: ' + error.message);
+    } catch (err) {
+      console.error('❌ Load profile error:', err);
+      setError('Failed to load profile: ' + err.message);
     } finally {
       setLoading(false);
     }
   };
 
   const handleDisconnect = () => {
-    disconnectWallet();
+    logout();
     setShowDisconnectModal(false);
     router.push('/');
   };
@@ -102,12 +93,11 @@ export default function ProfilePage() {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `${profileData?.currentNickname || 'Anonymous'} Profile`,
-          text: `Check out ${profileData?.currentNickname || 'Anonymous'}'s profile on SonicVision`,
-          url: window.location.href,
+          title: `${profileData?.currentNickname || 'User'} Profile`,
+          text: `Check this SonicVision profile`,
+          url: window.location.href
         });
       } catch (err) {
-        console.log('Error sharing:', err);
         copyAddress();
       }
     } else {
@@ -115,68 +105,58 @@ export default function ProfilePage() {
     }
   };
 
-  const isOwnProfile = isConnected && walletAddress?.toLowerCase() === address?.toLowerCase();
+  // IMPORTANT — OWN PROFILE CHECK MUST USE SMART ACCOUNT
+  const isOwnProfile =
+    isAuthenticated &&
+    currentUserAddress &&
+    currentUserAddress.toLowerCase() === address?.toLowerCase();
 
-  // Show loading state
-  if (loading) {
-    return <LoadingState />;
-  }
+  if (loading) return <LoadingState />;
+  if (error) return <ErrorState error={error} router={router} />;
 
-  // Show error state
-  if (error) {
-    return <ErrorState error={error} router={router} />;
-  }
-
-  // Show profile not found state
-  if (!profile && !error) {
+  if (!profile) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-dark-950 via-dark-900 to-dark-800 text-white relative">
-        <ParticleBackground />
-        <div className="relative z-10 flex items-center justify-center min-h-screen">
-          <div className="text-center">
-            <h2 className="text-2xl font-bold text-cyan-400 mb-4">Profile Not Found</h2>
-            <p className="text-gray-400 mb-6">This wallet address has not created a profile yet.</p>
-            <button
-              onClick={() => router.push('/')}
-              className="px-6 py-3 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg transition-colors"
-            >
-              Go Home
-            </button>
-          </div>
+      <div className="min-h-screen bg-dark-900 text-white flex items-center justify-center">
+        <div className="text-center">
+          <h2 className="text-2xl text-cyan-400">Profile Not Found</h2>
+          <p className="text-gray-400 mt-2">
+            This smart account has not created a profile yet.
+          </p>
+          <button
+            onClick={() => router.push("/")}
+            className="mt-6 px-6 py-3 bg-cyan-600 hover:bg-cyan-700 rounded-lg"
+          >
+            Go Home
+          </button>
         </div>
       </div>
     );
   }
 
-  // Show profile content
   return (
-    <div className="min-h-screen bg-gradient-to-br from-dark-950 via-dark-900 to-dark-800 text-white relative">
+    <div className="min-h-screen bg-dark-900 text-white relative">
       <ParticleBackground />
-      <div className="cyber-grid opacity-20 pointer-events-none fixed inset-0"></div>
-      <div className="animated-gradient-bg fixed inset-0 z-0"></div>
 
-      <div className="relative z-10">
-        <div className="max-w-7xl mx-auto p-6">
-          <ProfileHeader
-            profileData={profileData}
-            profile={profile}
-            isOwnProfile={isOwnProfile}
-            onShare={shareProfile}
-            onDisconnect={() => setShowDisconnectModal(true)}
-          />
+      <div className="relative z-10 max-w-7xl mx-auto p-6">
+        <ProfileHeader
+          profileData={profileData}
+          profile={profile}
+          isOwnProfile={isOwnProfile}
+          onShare={shareProfile}
+          onDisconnect={() => setShowDisconnectModal(true)}
+        />
 
-          <ProfileTabs activeTab={activeTab} onTabChange={setActiveTab} />
+        <ProfileTabs activeTab={activeTab} onTabChange={setActiveTab} />
 
-          <TabContent
-            activeTab={activeTab}
-            profileData={profileData}
-            address={address}
-            isOwnProfile={isOwnProfile}
-            copiedAddress={copiedAddress}
-            onCopyAddress={copyAddress}
-            walletAddress={isOwnProfile ? walletAddress : address}
-          />
-        </div>
+        <TabContent
+          activeTab={activeTab}
+          profileData={profileData}
+          address={address}
+          isOwnProfile={isOwnProfile}
+          copiedAddress={copiedAddress}
+          onCopyAddress={copyAddress}
+          walletAddress={address} // ALWAYS smart account
+        />
       </div>
 
       <DisconnectModal

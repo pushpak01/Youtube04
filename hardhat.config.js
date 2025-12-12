@@ -1,22 +1,23 @@
-// hardhat.config.js - CORRECTED
+// hardhat.config.js - SONIC-SPECIFIC CONFIG
 require("@nomicfoundation/hardhat-toolbox");
-require("dotenv").config({ path: '.env.local' }); // SPECIFIC PATH
+require("dotenv").config({ path: '.env.local' });
 
-// Debug: Check if environment variables are loaded
 console.log("🔧 Hardhat Config Debug:");
 console.log("DEPLOYER_PRIVATE_KEY exists:", !!process.env.DEPLOYER_PRIVATE_KEY);
 console.log("SONIC_RPC_URL:", process.env.SONIC_RPC_URL);
+console.log("Environment:", process.env.NODE_ENV || 'development');
 
 /** @type import('hardhat/config').HardhatUserConfig */
 module.exports = {
   solidity: {
     version: "0.8.19",
     settings: {
+      evmVersion: "paris",
+      viaIR: true,
       optimizer: {
         enabled: true,
         runs: 200
-      },
-      viaIR: true
+      }
     }
   },
   networks: {
@@ -26,21 +27,19 @@ module.exports = {
       chainId: 14601,
       gas: 3000000,
       gasPrice: 3000000000,
+      timeout: 60000,
+    },
+    hardhat: {
+      chainId: 31337
     }
   },
-  etherscan: {
-    apiKey: {
-      sonicTestnet: process.env.ETHERSCAN_API_KEY || "abc"
-    },
-    customChains: [
-      {
-        network: "sonicTestnet",
-        chainId: 14601,
-        urls: {
-          apiURL: "https://testnet.sonicscan.org/api",
-          browserURL: "https://testnet.sonicscan.org"
-        }
-      }
-    ]
+  paths: {
+    sources: "./contracts",
+    tests: "./test",
+    cache: "./cache",
+    artifacts: "./artifacts"
+  },
+  mocha: {
+    timeout: 40000
   }
 };

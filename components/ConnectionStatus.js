@@ -1,217 +1,250 @@
-import { useState } from 'react';
-import { Wallet, LogOut, User, Settings, Copy, Check } from 'lucide-react';
-import { useWallet } from '../context/WalletContext';
+import { useState, useEffect } from 'react';
+import { User, Wifi, LogOut, Download, X, CheckCircle, AlertCircle } from 'lucide-react';
+import { useSonicWallet } from '../context/SonicWalletContext';
 
 export default function ConnectionStatus() {
   const {
-    isConnected,
-    walletAddress,
-    setShowWalletModal,
-    disconnectWallet,
-    walletType
-  } = useWallet();
+    isAuthenticated,
+    isLoading,
+    userInfo,
+    logout,
+    exportBackup,
+    sonicNetwork
+  } = useSonicWallet();
 
   const [showDropdown, setShowDropdown] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [backupStatus, setBackupStatus] = useState(null);
 
-  const shortenAddress = (address) => {
-    if (!address) return '';
-    return `${address.slice(0, 6)}...${address.slice(-4)}`;
-  };
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (showDropdown && !event.target.closest('.connection-status-dropdown')) {
+        setShowDropdown(false);
+      }
+    };
 
-  const copyAddress = async () => {
-    if (walletAddress) {
-      await navigator.clipboard.writeText(walletAddress);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+    document.addEventListener('click', handleClickOutside);
+    return () => document.removeEventListener('click', handleClickOutside);
+  }, [showDropdown]);
+
+  const handleExportBackup = async () => {
+    try {
+      setBackupStatus('exporting');
+      const result = exportBackup();
+
+      if (result.success) {
+        // Create download link
+        const link = document.createElement('a');
+        link.href = result.data.url;
+        link.download = result.data.filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        // Clean up URL
+        setTimeout(() => URL.revokeObjectURL(result.data.url), 100);
+
+        setBackupStatus('success');
+        setTimeout(() => setBackupStatus(null), 3000);
+      } else {
+        throw new Error(result.error || 'Export failed');
+      }
+    } catch (error) {
+      console.error('Backup export error:', error);
+      setBackupStatus('error');
+      setTimeout(() => setBackupStatus(null), 3000);
     }
   };
 
-  const handleProfileManagement = () => {
-    // Navigate to profile page or open profile settings
-    if (typeof window !== 'undefined') {
-      window.location.href = `/profile/${walletAddress}`;
-    }
-    setShowDropdown(false);
-  };
-
-  // ADD THESE MISSING FUNCTIONS:
-  const getWalletDisplayName = () => {
-    switch (walletType) {
-      case 'metamask':
-        return 'MetaMask';
-      case 'trustwallet':
-        return 'Trust Wallet';
-      case 'sonic':
-        return 'Sonic Wallet';
-      default:
-        return 'Wallet';
+  const handleLogout = () => {
+    if (window.confirm('Are you sure you want to sign out?')) {
+      logout();
+      setShowDropdown(false);
     }
   };
 
-  const getWalletIcon = () => {
-    switch (walletType) {
-      case 'metamask':
-        return '🦊';
-      case 'trustwallet':
-        return '🛡️';
-      case 'sonic':
-        return '⚡';
-      default:
-        return '👛';
-    }
-  };
+  // Don't show anything if not authenticated (Connect button is in NeonHeader)
+  if (!isAuthenticated) {
+    return null;
+  }
 
-  const getConnectionBadgeColor = () => {
-    switch (walletType) {
-      case 'metamask':
-        return 'from-orange-500 to-yellow-500';
-      case 'trustwallet':
-        return 'from-blue-600 to-cyan-500';
-      case 'sonic':
-        return 'from-cyan-500 to-purple-500';
-      default:
-        return 'from-green-500 to-cyan-500';
-    }
-  };
-
-  const getWalletBadge = () => {
-    switch (walletType) {
-      case 'metamask':
-        return { text: 'MetaMask', color: 'bg-orange-500' };
-      case 'trustwallet':
-        return { text: 'Trust Wallet', color: 'bg-blue-600' };
-      case 'sonic':
-        return { text: 'Sonic Wallet', color: 'bg-cyan-500' };
-      default:
-        return { text: 'Connected', color: 'bg-green-500' };
-    }
-  };
-
-  if (!isConnected) {
+  if (isLoading) {
     return (
-      <button
-        onClick={() => setShowWalletModal(true)}
-        className="flex items-center space-x-2 px-6 py-3 bg-gradient-to-r from-cyan-400 to-purple-500 hover:from-cyan-500 hover:to-purple-600 rounded-2xl transition-all duration-300 hover:scale-105 shadow-lg shadow-cyan-500/25 hover:shadow-cyan-500/40 animate-pulse-glow group"
-      >
-        <Wallet size={20} className="text-white" />
-        <span className="text-sm font-bold text-white">Connect Wallet</span>
-      </button>
+      <div className="fixed top-4 right-4 z-40 connection-status-dropdown">
+        <div className="bg-gray-800 border border-gray-600 rounded-lg p-3 animate-pulse">
+          <div className="flex items-center space-x-2">
+            <div className="w-8 h-8 bg-gray-700 rounded-full"></div>
+            <div className="space-y-1">
+              <div className="w-24 h-3 bg-gray-700 rounded"></div>
+              <div className="w-16 h-2 bg-gray-700 rounded"></div>
+            </div>
+          </div>
+        </div>
+      </div>
     );
   }
 
-  const walletBadge = getWalletBadge();
-
   return (
-    <div className="relative">
-      <button
-        onClick={() => setShowDropdown(!showDropdown)}
-        className={`flex items-center space-x-3 px-6 py-3 bg-gradient-to-r ${getConnectionBadgeColor()} rounded-2xl transition-all duration-300 hover:scale-105 shadow-lg shadow-cyan-500/25 hover:shadow-cyan-500/40 group`}
-      >
-        <span className="text-white text-lg font-bold">{getWalletIcon()}</span>
-        <div className="text-left">
-          <div className="flex items-center space-x-2">
-            <span className="text-sm font-bold text-white">{shortenAddress(walletAddress)}</span>
-            <div className={`px-2 py-1 ${walletBadge.color} rounded-full text-xs text-white font-medium`}>
-              {walletBadge.text}
+    <div className="fixed top-4 right-4 z-40 connection-status-dropdown">
+      {/* User Status Card */}
+      <div className="bg-gray-800 border border-gray-600 rounded-lg p-3 shadow-xl">
+        <div className="flex items-center space-x-3">
+          {/* User Avatar with Network Indicator */}
+          <div className="relative">
+            <div className="w-10 h-10 bg-gradient-to-r from-purple-600 to-pink-600 rounded-full flex items-center justify-center">
+              <User size={20} className="text-white" />
+            </div>
+            <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-green-500 rounded-full border-2 border-gray-800 flex items-center justify-center">
+              <Wifi size={10} className="text-white" />
             </div>
           </div>
-        </div>
-      </button>
 
-      {showDropdown && (
-        <div className="absolute right-0 top-full mt-2 w-80 bg-gray-900 border border-cyan-400/30 rounded-2xl shadow-2xl shadow-cyan-500/20 z-50 backdrop-blur-xl">
-          {/* Header Section */}
-          <div className="p-4 border-b border-cyan-400/20">
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-xs text-cyan-300 font-medium">Connected with {getWalletDisplayName()}</p>
-              <div className={`px-2 py-1 ${walletBadge.color} rounded-full text-xs text-white font-medium`}>
-                {walletBadge.text}
-              </div>
+          {/* User Info */}
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center space-x-2">
+              <p className="text-white font-semibold truncate">
+                {userInfo?.username || 'Sonic User'}
+              </p>
+              {userInfo?.hasFullAccess ? (
+                <span className="text-xs bg-green-500/20 text-green-400 px-2 py-0.5 rounded-full">
+                  Full Access
+                </span>
+              ) : (
+                <span className="text-xs bg-yellow-500/20 text-yellow-400 px-2 py-0.5 rounded-full">
+                  Session Only
+                </span>
+              )}
             </div>
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-mono text-white truncate">{walletAddress}</p>
+            <p className="text-gray-400 text-xs truncate">
+              {userInfo?.address?.slice(0, 10)}...{userInfo?.address?.slice(-8)}
+            </p>
+            <div className="flex items-center justify-between mt-1">
+              <div className="flex items-center space-x-2">
+                <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+                <span className="text-green-400 text-xs">Sonic Wallet</span>
+              </div>
               <button
-                onClick={copyAddress}
-                className="flex items-center space-x-1 px-2 py-1 bg-gray-800 hover:bg-gray-700 rounded-lg transition-colors ml-2"
-                title="Copy address"
+                onClick={() => setShowDropdown(!showDropdown)}
+                className="text-gray-400 hover:text-white transition-colors"
               >
-                {copied ? (
-                  <Check size={12} className="text-green-400" />
-                ) : (
-                  <Copy size={12} className="text-gray-400" />
-                )}
-                <span className="text-xs text-gray-400">{copied ? 'Copied!' : 'Copy'}</span>
+                <div className="w-6 h-6 flex items-center justify-center">
+                  {showDropdown ? (
+                    <X size={16} />
+                  ) : (
+                    <>
+                      <div className="w-1 h-1 bg-gray-400 rounded-full"></div>
+                      <div className="w-1 h-1 bg-gray-400 rounded-full mx-1"></div>
+                      <div className="w-1 h-1 bg-gray-400 rounded-full"></div>
+                    </>
+                  )}
+                </div>
               </button>
             </div>
           </div>
-
-          {/* Action Buttons */}
-          <div className="p-2 space-y-1">
-            <button
-              onClick={handleProfileManagement}
-              className="flex items-center space-x-3 w-full px-3 py-3 text-cyan-400 hover:bg-cyan-500/10 rounded-xl transition-all duration-200 hover:scale-[1.02] group"
-            >
-              <User size={18} className="text-cyan-400" />
-              <div className="text-left">
-                <span className="text-sm font-medium text-white">View Profile</span>
-                <p className="text-xs text-cyan-300">Manage your public profile</p>
-              </div>
-            </button>
-
-            <button
-              onClick={() => {
-                // Add settings functionality here
-                setShowDropdown(false);
-              }}
-              className="flex items-center space-x-3 w-full px-3 py-3 text-purple-400 hover:bg-purple-500/10 rounded-xl transition-all duration-200 hover:scale-[1.02] group"
-            >
-              <Settings size={18} className="text-purple-400" />
-              <div className="text-left">
-                <span className="text-sm font-medium text-white">Settings</span>
-                <p className="text-xs text-purple-300">Preferences & configuration</p>
-              </div>
-            </button>
-          </div>
-
-          {/* Disconnect Button */}
-          <div className="p-2 border-t border-cyan-400/20">
-            <button
-              onClick={() => {
-                disconnectWallet();
-                setShowDropdown(false);
-              }}
-              className="flex items-center space-x-3 w-full px-3 py-3 text-red-400 hover:bg-red-500/10 rounded-xl transition-all duration-200 hover:scale-[1.02] group"
-            >
-              <LogOut size={18} className="text-red-400" />
-              <div className="text-left">
-                <span className="text-sm font-medium text-white">Disconnect</span>
-                <p className="text-xs text-red-300">Disconnect your wallet</p>
-              </div>
-            </button>
-          </div>
-
-          {/* Network Info */}
-          <div className="p-3 bg-gray-800/50 rounded-b-2xl border-t border-cyan-400/10">
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-gray-400">Network:</span>
-              <span className="text-green-400 font-mono">Sonic Testnet</span>
-            </div>
-            <div className="flex items-center justify-between text-xs mt-1">
-              <span className="text-gray-400">Status:</span>
-              <span className="text-green-400 font-medium">● Connected</span>
-            </div>
-          </div>
         </div>
-      )}
 
-      {/* Backdrop for closing dropdown */}
-      {showDropdown && (
-        <div
-          className="fixed inset-0 z-40"
-          onClick={() => setShowDropdown(false)}
-        />
-      )}
+        {/* Dropdown Menu */}
+        {showDropdown && (
+          <div className="mt-3 pt-3 border-t border-gray-700 animate-slideDown">
+            {/* Backup Status Messages */}
+            {backupStatus === 'exporting' && (
+              <div className="mb-2 p-2 bg-blue-500/20 border border-blue-500/50 rounded-lg">
+                <p className="text-blue-400 text-xs text-center">Exporting backup...</p>
+              </div>
+            )}
+
+            {backupStatus === 'success' && (
+              <div className="mb-2 p-2 bg-green-500/20 border border-green-500/50 rounded-lg">
+                <div className="flex items-center justify-center space-x-2">
+                  <CheckCircle size={14} className="text-green-400" />
+                  <p className="text-green-400 text-xs">Backup downloaded!</p>
+                </div>
+              </div>
+            )}
+
+            {backupStatus === 'error' && (
+              <div className="mb-2 p-2 bg-red-500/20 border border-red-500/50 rounded-lg">
+                <div className="flex items-center justify-center space-x-2">
+                  <AlertCircle size={14} className="text-red-400" />
+                  <p className="text-red-400 text-xs">Backup failed</p>
+                </div>
+              </div>
+            )}
+
+            {/* Actions */}
+            <div className="space-y-1">
+              <button
+                onClick={handleExportBackup}
+                disabled={backupStatus === 'exporting'}
+                className="w-full flex items-center justify-between px-3 py-2 text-sm text-gray-300 hover:bg-gray-700 rounded-lg transition-colors disabled:opacity-50"
+              >
+                <div className="flex items-center space-x-2">
+                  <Download size={14} />
+                  <span>Download Backup</span>
+                </div>
+                <span className="text-xs text-gray-500">JSON</span>
+              </button>
+
+              <button
+                onClick={handleLogout}
+                className="w-full flex items-center space-x-2 px-3 py-2 text-sm text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
+              >
+                <LogOut size={14} />
+                <span>Sign Out</span>
+              </button>
+            </div>
+
+            {/* Network Info */}
+            <div className="mt-3 pt-3 border-t border-gray-700">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-gray-400">Network</span>
+                  <span className="text-green-400 font-semibold">{sonicNetwork?.name || 'Sonic Testnet'}</span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-gray-400">Chain ID</span>
+                  <span className="text-cyan-400">{sonicNetwork?.chainId || 14601}</span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-gray-400">Gas</span>
+                  <span className="text-green-400">Sponsored ✓</span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-gray-400">Wallet Type</span>
+                  <span className="text-purple-400">Password-Based</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Important Note */}
+            <div className="mt-3 pt-3 border-t border-gray-700">
+              <p className="text-yellow-400 text-xs text-center">
+                ⚠️ Password = Wallet Access
+              </p>
+              <p className="text-gray-400 text-xs text-center mt-1">
+                Store password securely
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Add CSS animation */}
+      <style jsx>{`
+        @keyframes slideDown {
+          from {
+            opacity: 0;
+            transform: translateY(-10px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+        .animate-slideDown {
+          animation: slideDown 0.2s ease-out;
+        }
+      `}</style>
     </div>
   );
 }

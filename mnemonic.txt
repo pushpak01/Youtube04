@@ -1,0 +1,7 @@
+echo "dynamic supply fancy blur unveil dress company eye claim legal group tree" > mnemonic.txt
+
+export TRANSEPTOR_MNEMONIC="dynamic supply fancy blur unveil dress company eye claim legal group tree"
+
+dynamic supply fancy blur unveil dress company eye claim legal group tree
+
+node -e "const ethers = require('ethers'); const wallet = ethers.Wallet.fromPhrase('dynamic supply fancy blur unveil dress company eye claim legal group tree'); console.log('Address:', wallet.address);"
