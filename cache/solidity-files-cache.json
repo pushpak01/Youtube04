@@ -39,8 +39,8 @@
       ]
     },
     "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\contracts\\SonicAccount.sol": {
-      "lastModificationDate": 1765232685593,
-      "contentHash": "4607314214454d934776f3dfd9dc6763",
+      "lastModificationDate": 1766733288138,
+      "contentHash": "0065724a0278d65c7335a0f6e21f473e",
       "sourceName": "contracts/SonicAccount.sol",
       "solcConfig": {
         "version": "0.8.19",
@@ -79,6 +79,47 @@
       ],
       "artifacts": [
         "SonicAccount"
+      ]
+    },
+    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\node_modules\\@account-abstraction\\contracts\\core\\BaseAccount.sol": {
+      "lastModificationDate": 1764798129718,
+      "contentHash": "a53a173b72742916b9c1cfef610f64b1",
+      "sourceName": "@account-abstraction/contracts/core/BaseAccount.sol",
+      "solcConfig": {
+        "version": "0.8.19",
+        "settings": {
+          "evmVersion": "paris",
+          "viaIR": true,
+          "optimizer": {
+            "enabled": true,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "../interfaces/IAccount.sol",
+        "../interfaces/IEntryPoint.sol",
+        "./Helpers.sol"
+      ],
+      "versionPragmas": [
+        "^0.8.12"
+      ],
+      "artifacts": [
+        "BaseAccount"
       ]
     },
     "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\node_modules\\@account-abstraction\\contracts\\interfaces\\IEntryPoint.sol": {
@@ -121,47 +162,6 @@
       ],
       "artifacts": [
         "IEntryPoint"
-      ]
-    },
-    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\node_modules\\@account-abstraction\\contracts\\core\\BaseAccount.sol": {
-      "lastModificationDate": 1764798129718,
-      "contentHash": "a53a173b72742916b9c1cfef610f64b1",
-      "sourceName": "@account-abstraction/contracts/core/BaseAccount.sol",
-      "solcConfig": {
-        "version": "0.8.19",
-        "settings": {
-          "evmVersion": "paris",
-          "viaIR": true,
-          "optimizer": {
-            "enabled": true,
-            "runs": 200
-          },
-          "outputSelection": {
-            "*": {
-              "*": [
-                "abi",
-                "evm.bytecode",
-                "evm.deployedBytecode",
-                "evm.methodIdentifiers",
-                "metadata"
-              ],
-              "": [
-                "ast"
-              ]
-            }
-          }
-        }
-      },
-      "imports": [
-        "../interfaces/IAccount.sol",
-        "../interfaces/IEntryPoint.sol",
-        "./Helpers.sol"
-      ],
-      "versionPragmas": [
-        "^0.8.12"
-      ],
-      "artifacts": [
-        "BaseAccount"
       ]
     },
     "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\node_modules\\@account-abstraction\\contracts\\interfaces\\UserOperation.sol": {
@@ -281,6 +281,80 @@
         "Initializable"
       ]
     },
+    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\node_modules\\@account-abstraction\\contracts\\interfaces\\IAccount.sol": {
+      "lastModificationDate": 1764798129893,
+      "contentHash": "6d787a742dcf67af8bebad8a8db7b78e",
+      "sourceName": "@account-abstraction/contracts/interfaces/IAccount.sol",
+      "solcConfig": {
+        "version": "0.8.19",
+        "settings": {
+          "evmVersion": "paris",
+          "viaIR": true,
+          "optimizer": {
+            "enabled": true,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "./UserOperation.sol"
+      ],
+      "versionPragmas": [
+        "^0.8.12"
+      ],
+      "artifacts": [
+        "IAccount"
+      ]
+    },
+    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\node_modules\\@account-abstraction\\contracts\\core\\Helpers.sol": {
+      "lastModificationDate": 1764798129790,
+      "contentHash": "3cbc58efa815f026e5e180817b65c653",
+      "sourceName": "@account-abstraction/contracts/core/Helpers.sol",
+      "solcConfig": {
+        "version": "0.8.19",
+        "settings": {
+          "evmVersion": "paris",
+          "viaIR": true,
+          "optimizer": {
+            "enabled": true,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        "^0.8.12"
+      ],
+      "artifacts": []
+    },
     "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\node_modules\\@account-abstraction\\contracts\\interfaces\\IStakeManager.sol": {
       "lastModificationDate": 1764798130041,
       "contentHash": "e5c534a14fbf384a02ed5f007d54b1f0",
@@ -316,45 +390,6 @@
       ],
       "artifacts": [
         "IStakeManager"
-      ]
-    },
-    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\node_modules\\@account-abstraction\\contracts\\interfaces\\IAggregator.sol": {
-      "lastModificationDate": 1764798129945,
-      "contentHash": "70c22a1f7e8ee0bd97fcabb493c4fca6",
-      "sourceName": "@account-abstraction/contracts/interfaces/IAggregator.sol",
-      "solcConfig": {
-        "version": "0.8.19",
-        "settings": {
-          "evmVersion": "paris",
-          "viaIR": true,
-          "optimizer": {
-            "enabled": true,
-            "runs": 200
-          },
-          "outputSelection": {
-            "*": {
-              "*": [
-                "abi",
-                "evm.bytecode",
-                "evm.deployedBytecode",
-                "evm.methodIdentifiers",
-                "metadata"
-              ],
-              "": [
-                "ast"
-              ]
-            }
-          }
-        }
-      },
-      "imports": [
-        "./UserOperation.sol"
-      ],
-      "versionPragmas": [
-        "^0.8.12"
-      ],
-      "artifacts": [
-        "IAggregator"
       ]
     },
     "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\node_modules\\@account-abstraction\\contracts\\interfaces\\INonceManager.sol": {
@@ -394,45 +429,10 @@
         "INonceManager"
       ]
     },
-    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\node_modules\\@account-abstraction\\contracts\\core\\Helpers.sol": {
-      "lastModificationDate": 1764798129790,
-      "contentHash": "3cbc58efa815f026e5e180817b65c653",
-      "sourceName": "@account-abstraction/contracts/core/Helpers.sol",
-      "solcConfig": {
-        "version": "0.8.19",
-        "settings": {
-          "evmVersion": "paris",
-          "viaIR": true,
-          "optimizer": {
-            "enabled": true,
-            "runs": 200
-          },
-          "outputSelection": {
-            "*": {
-              "*": [
-                "abi",
-                "evm.bytecode",
-                "evm.deployedBytecode",
-                "evm.methodIdentifiers",
-                "metadata"
-              ],
-              "": [
-                "ast"
-              ]
-            }
-          }
-        }
-      },
-      "imports": [],
-      "versionPragmas": [
-        "^0.8.12"
-      ],
-      "artifacts": []
-    },
-    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\node_modules\\@account-abstraction\\contracts\\interfaces\\IAccount.sol": {
-      "lastModificationDate": 1764798129893,
-      "contentHash": "6d787a742dcf67af8bebad8a8db7b78e",
-      "sourceName": "@account-abstraction/contracts/interfaces/IAccount.sol",
+    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\node_modules\\@account-abstraction\\contracts\\interfaces\\IAggregator.sol": {
+      "lastModificationDate": 1764798129945,
+      "contentHash": "70c22a1f7e8ee0bd97fcabb493c4fca6",
+      "sourceName": "@account-abstraction/contracts/interfaces/IAggregator.sol",
       "solcConfig": {
         "version": "0.8.19",
         "settings": {
@@ -465,7 +465,7 @@
         "^0.8.12"
       ],
       "artifacts": [
-        "IAccount"
+        "IAggregator"
       ]
     },
     "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\node_modules\\@openzeppelin\\contracts\\utils\\Strings.sol": {
@@ -619,636 +619,6 @@
         "Address"
       ]
     },
-    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\contracts\\SonicAccountFactory.sol": {
-      "lastModificationDate": 1765232724596,
-      "contentHash": "d5d0d17a2c4012190d3e97e25ac2524d",
-      "sourceName": "contracts/SonicAccountFactory.sol",
-      "solcConfig": {
-        "version": "0.8.19",
-        "settings": {
-          "evmVersion": "paris",
-          "viaIR": true,
-          "optimizer": {
-            "enabled": true,
-            "runs": 200
-          },
-          "outputSelection": {
-            "*": {
-              "*": [
-                "abi",
-                "evm.bytecode",
-                "evm.deployedBytecode",
-                "evm.methodIdentifiers",
-                "metadata"
-              ],
-              "": [
-                "ast"
-              ]
-            }
-          }
-        }
-      },
-      "imports": [
-        "@openzeppelin/contracts/access/Ownable.sol",
-        "@openzeppelin/contracts/proxy/ERC1967/ERC1967Proxy.sol"
-      ],
-      "versionPragmas": [
-        "^0.8.19"
-      ],
-      "artifacts": [
-        "SonicAccountFactory"
-      ]
-    },
-    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\node_modules\\@account-abstraction\\contracts\\core\\EntryPoint.sol": {
-      "lastModificationDate": 1764798129770,
-      "contentHash": "ad550e84f21c0a82e53abdca70feafee",
-      "sourceName": "@account-abstraction/contracts/core/EntryPoint.sol",
-      "solcConfig": {
-        "version": "0.8.19",
-        "settings": {
-          "evmVersion": "paris",
-          "viaIR": true,
-          "optimizer": {
-            "enabled": true,
-            "runs": 200
-          },
-          "outputSelection": {
-            "*": {
-              "*": [
-                "abi",
-                "evm.bytecode",
-                "evm.deployedBytecode",
-                "evm.methodIdentifiers",
-                "metadata"
-              ],
-              "": [
-                "ast"
-              ]
-            }
-          }
-        }
-      },
-      "imports": [
-        "../interfaces/IAccount.sol",
-        "../interfaces/IPaymaster.sol",
-        "../interfaces/IEntryPoint.sol",
-        "../utils/Exec.sol",
-        "./StakeManager.sol",
-        "./SenderCreator.sol",
-        "./Helpers.sol",
-        "./NonceManager.sol",
-        "@openzeppelin/contracts/security/ReentrancyGuard.sol"
-      ],
-      "versionPragmas": [
-        "^0.8.12"
-      ],
-      "artifacts": [
-        "EntryPoint"
-      ]
-    },
-    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\node_modules\\@account-abstraction\\contracts\\utils\\Exec.sol": {
-      "lastModificationDate": 1764798132801,
-      "contentHash": "4e8f2b61ef7b1a60ae834edb15752735",
-      "sourceName": "@account-abstraction/contracts/utils/Exec.sol",
-      "solcConfig": {
-        "version": "0.8.19",
-        "settings": {
-          "evmVersion": "paris",
-          "viaIR": true,
-          "optimizer": {
-            "enabled": true,
-            "runs": 200
-          },
-          "outputSelection": {
-            "*": {
-              "*": [
-                "abi",
-                "evm.bytecode",
-                "evm.deployedBytecode",
-                "evm.methodIdentifiers",
-                "metadata"
-              ],
-              "": [
-                "ast"
-              ]
-            }
-          }
-        }
-      },
-      "imports": [],
-      "versionPragmas": [
-        ">=0.7.5 <0.9.0"
-      ],
-      "artifacts": [
-        "Exec"
-      ]
-    },
-    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\node_modules\\@account-abstraction\\contracts\\interfaces\\IPaymaster.sol": {
-      "lastModificationDate": 1764798130031,
-      "contentHash": "4737c1fae42666f1b91fdac6a612076b",
-      "sourceName": "@account-abstraction/contracts/interfaces/IPaymaster.sol",
-      "solcConfig": {
-        "version": "0.8.19",
-        "settings": {
-          "evmVersion": "paris",
-          "viaIR": true,
-          "optimizer": {
-            "enabled": true,
-            "runs": 200
-          },
-          "outputSelection": {
-            "*": {
-              "*": [
-                "abi",
-                "evm.bytecode",
-                "evm.deployedBytecode",
-                "evm.methodIdentifiers",
-                "metadata"
-              ],
-              "": [
-                "ast"
-              ]
-            }
-          }
-        }
-      },
-      "imports": [
-        "./UserOperation.sol"
-      ],
-      "versionPragmas": [
-        "^0.8.12"
-      ],
-      "artifacts": [
-        "IPaymaster"
-      ]
-    },
-    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\node_modules\\@account-abstraction\\contracts\\core\\StakeManager.sol": {
-      "lastModificationDate": 1764798129825,
-      "contentHash": "613d8c20b990bcf8cf2131ae2130a2c8",
-      "sourceName": "@account-abstraction/contracts/core/StakeManager.sol",
-      "solcConfig": {
-        "version": "0.8.19",
-        "settings": {
-          "evmVersion": "paris",
-          "viaIR": true,
-          "optimizer": {
-            "enabled": true,
-            "runs": 200
-          },
-          "outputSelection": {
-            "*": {
-              "*": [
-                "abi",
-                "evm.bytecode",
-                "evm.deployedBytecode",
-                "evm.methodIdentifiers",
-                "metadata"
-              ],
-              "": [
-                "ast"
-              ]
-            }
-          }
-        }
-      },
-      "imports": [
-        "../interfaces/IStakeManager.sol"
-      ],
-      "versionPragmas": [
-        "^0.8.12"
-      ],
-      "artifacts": [
-        "StakeManager"
-      ]
-    },
-    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\node_modules\\@account-abstraction\\contracts\\core\\SenderCreator.sol": {
-      "lastModificationDate": 1764798129816,
-      "contentHash": "4910181341b8875940c6ea89500377a0",
-      "sourceName": "@account-abstraction/contracts/core/SenderCreator.sol",
-      "solcConfig": {
-        "version": "0.8.19",
-        "settings": {
-          "evmVersion": "paris",
-          "viaIR": true,
-          "optimizer": {
-            "enabled": true,
-            "runs": 200
-          },
-          "outputSelection": {
-            "*": {
-              "*": [
-                "abi",
-                "evm.bytecode",
-                "evm.deployedBytecode",
-                "evm.methodIdentifiers",
-                "metadata"
-              ],
-              "": [
-                "ast"
-              ]
-            }
-          }
-        }
-      },
-      "imports": [],
-      "versionPragmas": [
-        "^0.8.12"
-      ],
-      "artifacts": [
-        "SenderCreator"
-      ]
-    },
-    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\node_modules\\@account-abstraction\\contracts\\core\\NonceManager.sol": {
-      "lastModificationDate": 1764798129804,
-      "contentHash": "6a3c752314494381d38f83abba1bdba4",
-      "sourceName": "@account-abstraction/contracts/core/NonceManager.sol",
-      "solcConfig": {
-        "version": "0.8.19",
-        "settings": {
-          "evmVersion": "paris",
-          "viaIR": true,
-          "optimizer": {
-            "enabled": true,
-            "runs": 200
-          },
-          "outputSelection": {
-            "*": {
-              "*": [
-                "abi",
-                "evm.bytecode",
-                "evm.deployedBytecode",
-                "evm.methodIdentifiers",
-                "metadata"
-              ],
-              "": [
-                "ast"
-              ]
-            }
-          }
-        }
-      },
-      "imports": [
-        "../interfaces/IEntryPoint.sol"
-      ],
-      "versionPragmas": [
-        "^0.8.12"
-      ],
-      "artifacts": [
-        "NonceManager"
-      ]
-    },
-    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\node_modules\\@openzeppelin\\contracts\\security\\ReentrancyGuard.sol": {
-      "lastModificationDate": 1764797457491,
-      "contentHash": "1535f8c0c68463f8c1b5239f7584e71f",
-      "sourceName": "@openzeppelin/contracts/security/ReentrancyGuard.sol",
-      "solcConfig": {
-        "version": "0.8.19",
-        "settings": {
-          "evmVersion": "paris",
-          "viaIR": true,
-          "optimizer": {
-            "enabled": true,
-            "runs": 200
-          },
-          "outputSelection": {
-            "*": {
-              "*": [
-                "abi",
-                "evm.bytecode",
-                "evm.deployedBytecode",
-                "evm.methodIdentifiers",
-                "metadata"
-              ],
-              "": [
-                "ast"
-              ]
-            }
-          }
-        }
-      },
-      "imports": [],
-      "versionPragmas": [
-        "^0.8.0"
-      ],
-      "artifacts": [
-        "ReentrancyGuard"
-      ]
-    },
-    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\node_modules\\@account-abstraction\\contracts\\core\\BasePaymaster.sol": {
-      "lastModificationDate": 1764798129731,
-      "contentHash": "37ecd8efd5cfa4f0c54f396ab6eade25",
-      "sourceName": "@account-abstraction/contracts/core/BasePaymaster.sol",
-      "solcConfig": {
-        "version": "0.8.19",
-        "settings": {
-          "evmVersion": "paris",
-          "viaIR": true,
-          "optimizer": {
-            "enabled": true,
-            "runs": 200
-          },
-          "outputSelection": {
-            "*": {
-              "*": [
-                "abi",
-                "evm.bytecode",
-                "evm.deployedBytecode",
-                "evm.methodIdentifiers",
-                "metadata"
-              ],
-              "": [
-                "ast"
-              ]
-            }
-          }
-        }
-      },
-      "imports": [
-        "@openzeppelin/contracts/access/Ownable.sol",
-        "../interfaces/IPaymaster.sol",
-        "../interfaces/IEntryPoint.sol",
-        "./Helpers.sol"
-      ],
-      "versionPragmas": [
-        "^0.8.12"
-      ],
-      "artifacts": [
-        "BasePaymaster"
-      ]
-    },
-    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\node_modules\\@openzeppelin\\contracts\\access\\Ownable.sol": {
-      "lastModificationDate": 1764797457454,
-      "contentHash": "5a20b2cad87ddb61c7a3a6af21289e28",
-      "sourceName": "@openzeppelin/contracts/access/Ownable.sol",
-      "solcConfig": {
-        "version": "0.8.19",
-        "settings": {
-          "evmVersion": "paris",
-          "viaIR": true,
-          "optimizer": {
-            "enabled": true,
-            "runs": 200
-          },
-          "outputSelection": {
-            "*": {
-              "*": [
-                "abi",
-                "evm.bytecode",
-                "evm.deployedBytecode",
-                "evm.methodIdentifiers",
-                "metadata"
-              ],
-              "": [
-                "ast"
-              ]
-            }
-          }
-        }
-      },
-      "imports": [
-        "../utils/Context.sol"
-      ],
-      "versionPragmas": [
-        "^0.8.0"
-      ],
-      "artifacts": [
-        "Ownable"
-      ]
-    },
-    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\node_modules\\@openzeppelin\\contracts\\utils\\Context.sol": {
-      "lastModificationDate": 1764797456464,
-      "contentHash": "f07feb4a44b1a4872370da5aa70e8e46",
-      "sourceName": "@openzeppelin/contracts/utils/Context.sol",
-      "solcConfig": {
-        "version": "0.8.19",
-        "settings": {
-          "evmVersion": "paris",
-          "viaIR": true,
-          "optimizer": {
-            "enabled": true,
-            "runs": 200
-          },
-          "outputSelection": {
-            "*": {
-              "*": [
-                "abi",
-                "evm.bytecode",
-                "evm.deployedBytecode",
-                "evm.methodIdentifiers",
-                "metadata"
-              ],
-              "": [
-                "ast"
-              ]
-            }
-          }
-        }
-      },
-      "imports": [],
-      "versionPragmas": [
-        "^0.8.0"
-      ],
-      "artifacts": [
-        "Context"
-      ]
-    },
-    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\contracts\\SonicPaymaster.sol": {
-      "lastModificationDate": 1765225167562,
-      "contentHash": "ad983ce0fa516e1f3ce5cb1cd4607fc5",
-      "sourceName": "contracts/SonicPaymaster.sol",
-      "solcConfig": {
-        "version": "0.8.19",
-        "settings": {
-          "evmVersion": "paris",
-          "viaIR": true,
-          "optimizer": {
-            "enabled": true,
-            "runs": 200
-          },
-          "outputSelection": {
-            "*": {
-              "*": [
-                "abi",
-                "evm.bytecode",
-                "evm.deployedBytecode",
-                "evm.methodIdentifiers",
-                "metadata"
-              ],
-              "": [
-                "ast"
-              ]
-            }
-          }
-        }
-      },
-      "imports": [
-        "@openzeppelin/contracts/access/Ownable.sol",
-        "@openzeppelin/contracts/utils/cryptography/ECDSA.sol",
-        "@account-abstraction/contracts/interfaces/IEntryPoint.sol",
-        "@account-abstraction/contracts/interfaces/UserOperation.sol",
-        "@account-abstraction/contracts/interfaces/IPaymaster.sol"
-      ],
-      "versionPragmas": [
-        "^0.8.19"
-      ],
-      "artifacts": [
-        "SonicPaymaster"
-      ]
-    },
-    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\contracts\\UserProfile.sol": {
-      "lastModificationDate": 1765141531665,
-      "contentHash": "285df8f4ab06ab1f7eb24ef659ea2d22",
-      "sourceName": "contracts/UserProfile.sol",
-      "solcConfig": {
-        "version": "0.8.19",
-        "settings": {
-          "evmVersion": "paris",
-          "viaIR": true,
-          "optimizer": {
-            "enabled": true,
-            "runs": 200
-          },
-          "outputSelection": {
-            "*": {
-              "*": [
-                "abi",
-                "evm.bytecode",
-                "evm.deployedBytecode",
-                "evm.methodIdentifiers",
-                "metadata"
-              ],
-              "": [
-                "ast"
-              ]
-            }
-          }
-        }
-      },
-      "imports": [
-        "@openzeppelin/contracts/access/Ownable.sol",
-        "@openzeppelin/contracts/security/ReentrancyGuard.sol"
-      ],
-      "versionPragmas": [
-        "^0.8.19"
-      ],
-      "artifacts": [
-        "UserProfile"
-      ]
-    },
-    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\node_modules\\@openzeppelin\\contracts\\proxy\\Clones.sol": {
-      "lastModificationDate": 1764797456451,
-      "contentHash": "89c075565795af5e3e88fc75642a4af8",
-      "sourceName": "@openzeppelin/contracts/proxy/Clones.sol",
-      "solcConfig": {
-        "version": "0.8.19",
-        "settings": {
-          "evmVersion": "paris",
-          "viaIR": true,
-          "optimizer": {
-            "enabled": true,
-            "runs": 200
-          },
-          "outputSelection": {
-            "*": {
-              "*": [
-                "abi",
-                "evm.bytecode",
-                "evm.deployedBytecode",
-                "evm.methodIdentifiers",
-                "metadata"
-              ],
-              "": [
-                "ast"
-              ]
-            }
-          }
-        }
-      },
-      "imports": [],
-      "versionPragmas": [
-        "^0.8.0"
-      ],
-      "artifacts": [
-        "Clones"
-      ]
-    },
-    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\node_modules\\@openzeppelin\\contracts\\proxy\\ERC1967\\ERC1967Proxy.sol": {
-      "lastModificationDate": 1764797456646,
-      "contentHash": "3fc3c7c0a2956f36e766691bb9473b06",
-      "sourceName": "@openzeppelin/contracts/proxy/ERC1967/ERC1967Proxy.sol",
-      "solcConfig": {
-        "version": "0.8.19",
-        "settings": {
-          "evmVersion": "paris",
-          "viaIR": true,
-          "optimizer": {
-            "enabled": true,
-            "runs": 200
-          },
-          "outputSelection": {
-            "*": {
-              "*": [
-                "abi",
-                "evm.bytecode",
-                "evm.deployedBytecode",
-                "evm.methodIdentifiers",
-                "metadata"
-              ],
-              "": [
-                "ast"
-              ]
-            }
-          }
-        }
-      },
-      "imports": [
-        "../Proxy.sol",
-        "./ERC1967Upgrade.sol"
-      ],
-      "versionPragmas": [
-        "^0.8.0"
-      ],
-      "artifacts": [
-        "ERC1967Proxy"
-      ]
-    },
-    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\node_modules\\@openzeppelin\\contracts\\proxy\\Proxy.sol": {
-      "lastModificationDate": 1764797457476,
-      "contentHash": "40b3d81a836d50ff47e03893dcaaf204",
-      "sourceName": "@openzeppelin/contracts/proxy/Proxy.sol",
-      "solcConfig": {
-        "version": "0.8.19",
-        "settings": {
-          "evmVersion": "paris",
-          "viaIR": true,
-          "optimizer": {
-            "enabled": true,
-            "runs": 200
-          },
-          "outputSelection": {
-            "*": {
-              "*": [
-                "abi",
-                "evm.bytecode",
-                "evm.deployedBytecode",
-                "evm.methodIdentifiers",
-                "metadata"
-              ],
-              "": [
-                "ast"
-              ]
-            }
-          }
-        }
-      },
-      "imports": [],
-      "versionPragmas": [
-        "^0.8.0"
-      ],
-      "artifacts": [
-        "Proxy"
-      ]
-    },
     "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\node_modules\\@openzeppelin\\contracts\\proxy\\ERC1967\\ERC1967Upgrade.sol": {
       "lastModificationDate": 1764797456661,
       "contentHash": "a127706394bead18392601a20d44867a",
@@ -1329,6 +699,43 @@
         "IERC1967"
       ]
     },
+    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\node_modules\\@openzeppelin\\contracts\\utils\\StorageSlot.sol": {
+      "lastModificationDate": 1764797457691,
+      "contentHash": "682f7dd1f2e1147c8390e7575deceb2d",
+      "sourceName": "@openzeppelin/contracts/utils/StorageSlot.sol",
+      "solcConfig": {
+        "version": "0.8.19",
+        "settings": {
+          "evmVersion": "paris",
+          "viaIR": true,
+          "optimizer": {
+            "enabled": true,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        "^0.8.0"
+      ],
+      "artifacts": [
+        "StorageSlot"
+      ]
+    },
     "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\node_modules\\@openzeppelin\\contracts\\interfaces\\draft-IERC1822.sol": {
       "lastModificationDate": 1764797456530,
       "contentHash": "2858d98e74e67987ec81b39605230b74",
@@ -1403,10 +810,50 @@
         "IBeacon"
       ]
     },
-    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\node_modules\\@openzeppelin\\contracts\\utils\\StorageSlot.sol": {
-      "lastModificationDate": 1764797457691,
-      "contentHash": "682f7dd1f2e1147c8390e7575deceb2d",
-      "sourceName": "@openzeppelin/contracts/utils/StorageSlot.sol",
+    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\node_modules\\@openzeppelin\\contracts\\proxy\\ERC1967\\ERC1967Proxy.sol": {
+      "lastModificationDate": 1764797456646,
+      "contentHash": "3fc3c7c0a2956f36e766691bb9473b06",
+      "sourceName": "@openzeppelin/contracts/proxy/ERC1967/ERC1967Proxy.sol",
+      "solcConfig": {
+        "version": "0.8.19",
+        "settings": {
+          "evmVersion": "paris",
+          "viaIR": true,
+          "optimizer": {
+            "enabled": true,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "../Proxy.sol",
+        "./ERC1967Upgrade.sol"
+      ],
+      "versionPragmas": [
+        "^0.8.0"
+      ],
+      "artifacts": [
+        "ERC1967Proxy"
+      ]
+    },
+    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\node_modules\\@openzeppelin\\contracts\\proxy\\Proxy.sol": {
+      "lastModificationDate": 1764797457476,
+      "contentHash": "40b3d81a836d50ff47e03893dcaaf204",
+      "sourceName": "@openzeppelin/contracts/proxy/Proxy.sol",
       "solcConfig": {
         "version": "0.8.19",
         "settings": {
@@ -1437,7 +884,324 @@
         "^0.8.0"
       ],
       "artifacts": [
-        "StorageSlot"
+        "Proxy"
+      ]
+    },
+    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\contracts\\SonicAccountFactory.sol": {
+      "lastModificationDate": 1767186548573,
+      "contentHash": "9810fa63965df1be7db78804cd3721ee",
+      "sourceName": "contracts/SonicAccountFactory.sol",
+      "solcConfig": {
+        "version": "0.8.19",
+        "settings": {
+          "evmVersion": "paris",
+          "viaIR": true,
+          "optimizer": {
+            "enabled": true,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "@openzeppelin/contracts/access/Ownable.sol",
+        "@openzeppelin/contracts/proxy/ERC1967/ERC1967Proxy.sol",
+        "@openzeppelin/contracts/utils/cryptography/ECDSA.sol"
+      ],
+      "versionPragmas": [
+        "^0.8.19"
+      ],
+      "artifacts": [
+        "SonicAccountFactory"
+      ]
+    },
+    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\node_modules\\@openzeppelin\\contracts\\access\\Ownable.sol": {
+      "lastModificationDate": 1764797457454,
+      "contentHash": "5a20b2cad87ddb61c7a3a6af21289e28",
+      "sourceName": "@openzeppelin/contracts/access/Ownable.sol",
+      "solcConfig": {
+        "version": "0.8.19",
+        "settings": {
+          "evmVersion": "paris",
+          "viaIR": true,
+          "optimizer": {
+            "enabled": true,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "../utils/Context.sol"
+      ],
+      "versionPragmas": [
+        "^0.8.0"
+      ],
+      "artifacts": [
+        "Ownable"
+      ]
+    },
+    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\node_modules\\@openzeppelin\\contracts\\utils\\Context.sol": {
+      "lastModificationDate": 1764797456464,
+      "contentHash": "f07feb4a44b1a4872370da5aa70e8e46",
+      "sourceName": "@openzeppelin/contracts/utils/Context.sol",
+      "solcConfig": {
+        "version": "0.8.19",
+        "settings": {
+          "evmVersion": "paris",
+          "viaIR": true,
+          "optimizer": {
+            "enabled": true,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        "^0.8.0"
+      ],
+      "artifacts": [
+        "Context"
+      ]
+    },
+    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\node_modules\\@account-abstraction\\contracts\\core\\BasePaymaster.sol": {
+      "lastModificationDate": 1764798129731,
+      "contentHash": "37ecd8efd5cfa4f0c54f396ab6eade25",
+      "sourceName": "@account-abstraction/contracts/core/BasePaymaster.sol",
+      "solcConfig": {
+        "version": "0.8.19",
+        "settings": {
+          "evmVersion": "paris",
+          "viaIR": true,
+          "optimizer": {
+            "enabled": true,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "@openzeppelin/contracts/access/Ownable.sol",
+        "../interfaces/IPaymaster.sol",
+        "../interfaces/IEntryPoint.sol",
+        "./Helpers.sol"
+      ],
+      "versionPragmas": [
+        "^0.8.12"
+      ],
+      "artifacts": [
+        "BasePaymaster"
+      ]
+    },
+    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\node_modules\\@account-abstraction\\contracts\\interfaces\\IPaymaster.sol": {
+      "lastModificationDate": 1764798130031,
+      "contentHash": "4737c1fae42666f1b91fdac6a612076b",
+      "sourceName": "@account-abstraction/contracts/interfaces/IPaymaster.sol",
+      "solcConfig": {
+        "version": "0.8.19",
+        "settings": {
+          "evmVersion": "paris",
+          "viaIR": true,
+          "optimizer": {
+            "enabled": true,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "./UserOperation.sol"
+      ],
+      "versionPragmas": [
+        "^0.8.12"
+      ],
+      "artifacts": [
+        "IPaymaster"
+      ]
+    },
+    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\contracts\\SonicPaymaster.sol": {
+      "lastModificationDate": 1766733738575,
+      "contentHash": "8178ed0d9addb754861c2042fac33dee",
+      "sourceName": "contracts/SonicPaymaster.sol",
+      "solcConfig": {
+        "version": "0.8.19",
+        "settings": {
+          "evmVersion": "paris",
+          "viaIR": true,
+          "optimizer": {
+            "enabled": true,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "@account-abstraction/contracts/interfaces/IEntryPoint.sol",
+        "@account-abstraction/contracts/interfaces/IPaymaster.sol",
+        "@account-abstraction/contracts/interfaces/UserOperation.sol",
+        "@account-abstraction/contracts/interfaces/IStakeManager.sol"
+      ],
+      "versionPragmas": [
+        "^0.8.19"
+      ],
+      "artifacts": [
+        "SonicPaymaster"
+      ]
+    },
+    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\contracts\\UserProfile.sol": {
+      "lastModificationDate": 1765141531665,
+      "contentHash": "285df8f4ab06ab1f7eb24ef659ea2d22",
+      "sourceName": "contracts/UserProfile.sol",
+      "solcConfig": {
+        "version": "0.8.19",
+        "settings": {
+          "evmVersion": "paris",
+          "viaIR": true,
+          "optimizer": {
+            "enabled": true,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "@openzeppelin/contracts/access/Ownable.sol",
+        "@openzeppelin/contracts/security/ReentrancyGuard.sol"
+      ],
+      "versionPragmas": [
+        "^0.8.19"
+      ],
+      "artifacts": [
+        "UserProfile"
+      ]
+    },
+    "C:\\Users\\pushp\\PycharmProjects\\PythonProject13\\youtube\\node_modules\\@openzeppelin\\contracts\\security\\ReentrancyGuard.sol": {
+      "lastModificationDate": 1764797457491,
+      "contentHash": "1535f8c0c68463f8c1b5239f7584e71f",
+      "sourceName": "@openzeppelin/contracts/security/ReentrancyGuard.sol",
+      "solcConfig": {
+        "version": "0.8.19",
+        "settings": {
+          "evmVersion": "paris",
+          "viaIR": true,
+          "optimizer": {
+            "enabled": true,
+            "runs": 200
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        "^0.8.0"
+      ],
+      "artifacts": [
+        "ReentrancyGuard"
       ]
     }
   }

@@ -112,12 +112,9 @@ export function SonicWalletProvider({ children }) {
   const refreshSmartAccountAndProfile = async (ownerAddress) => {
     if (!ownerAddress) return;
 
-    const saltSeed = `sonic-youtube:${ownerAddress}:${ownerAddress}`;
-    const salt = sonicERC4337.stringToUint256Salt(saltSeed);
-
-    const predictedSA = await sonicERC4337.predictSmartAccountAddress(
-      ownerAddress,
-      salt
+    // FIXED: Removed the salt calculation - use the existing function
+    const predictedSA = await sonicERC4337.getCorrectSmartAccountAddress(
+      ownerAddress  // Only pass ONE parameter
     );
 
     setSmartAccount(predictedSA);
@@ -139,12 +136,9 @@ export function SonicWalletProvider({ children }) {
   const checkProfileExists = async () => {
     if (!userInfo?.address) return false;
 
-    const saltSeed = `sonic-youtube:${userInfo.address}:${userInfo.address}`;
-    const salt = sonicERC4337.stringToUint256Salt(saltSeed);
-
-    const predictedSA = await sonicERC4337.predictSmartAccountAddress(
-      userInfo.address,
-      salt
+    // FIXED: Removed the salt calculation - use the existing function
+    const predictedSA = await sonicERC4337.getCorrectSmartAccountAddress(
+      userInfo.address  // Only pass ONE parameter
     );
 
     const resp = await fetch("/api/profile/check", {

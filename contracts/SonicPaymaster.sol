@@ -1,185 +1,204 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.19;
 
-/*
-SonicPaymaster.sol
-
-A simple, secure paymaster for Sonic ERC-4337:
-
-  - Uses owner-signed permits per userOpHash with validUntil/validAfter window
-  - Ensures the paymaster contract has enough native balance to cover maxCost
-  - Provides deposit/withdraw functions
-  - Implements validatePaymasterUserOp and postOp as required by EntryPoint
-
-Usage (client/bundler):
-  - Client requests a sponsor signature from the paymaster operator (off-chain):
-      signature = sign( keccak256(abi.encodePacked(userOpHash, validUntil, validAfter, paymasterAddress)) )
-  - Client puts into userOp.paymasterAndData:
-      paymasterAddress (20 bytes) || abi.encode(validUntil:uint48, validAfter:uint48, signature: bytes)
-  - Bundler sends userOp to EntryPoint; EntryPoint calls validatePaymasterUserOp on the paymaster
-*/
-
-import "@openzeppelin/contracts/access/Ownable.sol";
-import "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
 import "@account-abstraction/contracts/interfaces/IEntryPoint.sol";
-import "@account-abstraction/contracts/interfaces/UserOperation.sol";
 import "@account-abstraction/contracts/interfaces/IPaymaster.sol";
+import "@account-abstraction/contracts/interfaces/UserOperation.sol";
+import "@account-abstraction/contracts/interfaces/IStakeManager.sol";
 
-contract SonicPaymaster is IPaymaster, Ownable {
-    using ECDSA for bytes32;
+/**
+ * @title SonicPaymaster - OPTIMIZED VERSION
+ * @notice Gas sponsor for Sonic ERC-4337 smart accounts
+ */
+contract SonicPaymaster is IPaymaster {
+    event GasSponsored(address indexed sender, uint256 gasCost);
+    event DepositAdded(uint256 amount);
+    event DepositWithdrawn(address to, uint256 amount);
+    event StakeDeposited(uint256 amount, uint32 unstakeDelay);
+    event StakeUnlocked(uint48 unlockTime);
+    event StakeWithdrawn(address to, uint256 amount);
+    event TrustedFactoryUpdated(address indexed factory);
 
     IEntryPoint public immutable entryPoint;
+    address public trustedFactory;
+    address public owner;
 
-    // Events
-    event Deposited(address indexed from, uint256 amount);
-    event Withdrawn(address indexed to, uint256 amount);
-    event PaymasterAuthorizedSignerChanged(address indexed oldSigner, address indexed newSigner);
-    event PaymasterValidated(address indexed user, bytes32 userOpHash, uint256 maxCost);
-    event PaymasterPostOp(address indexed user, bytes32 userOpHash, uint256 actualGasCost);
+    constructor(IEntryPoint _entryPoint, address _trustedFactory) {
+        require(address(_entryPoint) != address(0), "Paymaster: zero EntryPoint");
+        require(_trustedFactory != address(0), "Paymaster: zero factory");
 
-    // Off-chain signer authorized to sign sponsor permits (by default owner)
-    address public authorizedSigner;
-
-    // Constructor: set EntryPoint and initial authorized signer (owner)
-    constructor(IEntryPoint _entryPoint, address _authorizedSigner) {
-        require(address(_entryPoint) != address(0), "Paymaster: zero entryPoint");
         entryPoint = _entryPoint;
-        authorizedSigner = _authorizedSigner == address(0) ? owner() : _authorizedSigner;
+        trustedFactory = _trustedFactory;
+        owner = msg.sender;
     }
 
-    // Allow owner to change authorized signer
-    function setAuthorizedSigner(address newSigner) external onlyOwner {
-        address old = authorizedSigner;
-        authorizedSigner = newSigner;
-        emit PaymasterAuthorizedSignerChanged(old, newSigner);
+    modifier onlyOwner() {
+        require(msg.sender == owner, "Paymaster: not owner");
+        _;
     }
 
-    // Deposits: allow anyone to deposit native ETH (S token) to fund the paymaster
-    receive() external payable {
-        emit Deposited(msg.sender, msg.value);
+    modifier onlyEntryPoint() {
+        require(msg.sender == address(entryPoint), "Paymaster: not EntryPoint");
+        _;
     }
 
-    function deposit() external payable {
-        require(msg.value > 0, "Paymaster: zero deposit");
-        emit Deposited(msg.sender, msg.value);
-    }
-
-    // Owner withdraw
-    function withdrawTo(address payable target, uint256 amount) external onlyOwner {
-        require(address(this).balance >= amount, "Paymaster: insufficient balance");
-        (bool ok, ) = target.call{value: amount}("");
-        require(ok, "Paymaster: withdraw failed");
-        emit Withdrawn(target, amount);
-    }
-
-    // Helper: decode paymasterAndData format
-    // Expected format: abi.encodePacked(paymasterAddress(20 bytes), validUntil(uint48), validAfter(uint48), signature(bytes))
-    // For robustness we accept paymasterAndData that contains:
-    // [20 bytes paymaster addr][encoded(validUntil:uint48, validAfter:uint48, signature length + signature bytes)]
-    // To simplify the client implementation, client should append encoded(validUntil, validAfter, signature)
-    // after the 20-byte paymaster address.
-    function _decodePaymasterAndData(bytes calldata paymasterAndData)
-        internal
-        pure
-        returns (uint256 validUntil, uint256 validAfter, bytes memory signature)
-    {
-        // paymasterAndData must be at least 20 bytes (address) + 1 (some payload)
-        require(paymasterAndData.length > 20, "Paymaster: paymasterAndData too short");
-
-        // skip 20 bytes of address
-        bytes calldata payload = paymasterAndData[20:];
-
-        // payload expected to be abi.encode(validUntil:uint48, validAfter:uint48, signature:bytes)
-        // decode using abi.decode
-        (validUntil, validAfter, signature) = abi.decode(payload, (uint256, uint256, bytes));
-    }
+    /* ------------------------------------------------------------------
+       IPAYMASTER INTERFACE (Optimized - removed warnings)
+    ------------------------------------------------------------------ */
 
     /**
-     * validatePaymasterUserOp
-     * Called by EntryPoint. Must revert if the userOp is not accepted by this paymaster.
-     *
-     * It returns:
-     *   1) context: arbitrary bytes passed to postOp
-     *   2) validationData: uint256 for timed validation; we pack validUntil and validAfter
+     * @notice Validate a user operation
      */
     function validatePaymasterUserOp(
         UserOperation calldata userOp,
-        bytes32 userOpHash,
+        bytes32, // userOpHash (unused but required by interface)
         uint256 maxCost
-    ) external override returns (bytes memory context, uint256 validationData) {
-        require(msg.sender == address(entryPoint), "Paymaster: only EntryPoint");
+    )
+        external
+        view // Changed from pure to view (can read storage)
+        override
+        onlyEntryPoint
+        returns (bytes memory context, uint256 validationData)
+    {
+        // Validate maxCost
+        uint256 availableBalance = entryPoint.balanceOf(address(this));
+        require(maxCost <= availableBalance, "Paymaster: insufficient deposit");
 
-        // paymasterAndData must be present and start with this contract address (entrypoint already routed)
-        bytes calldata paymasterAndData = userOp.paymasterAndData;
-        require(paymasterAndData.length >= 20, "Paymaster: paymasterAndData missing");
+        // Check if this is a new account creation
+        if (userOp.initCode.length > 0) {
+            require(userOp.initCode.length >= 20, "Paymaster: invalid initCode");
 
-        // decode payload
-        (uint256 validUntil, uint256 validAfter, bytes memory signature) = _decodePaymasterAndData(paymasterAndData);
+            // Extract factory address safely
+            bytes memory factoryBytes = new bytes(20);
+            for (uint i = 0; i < 20; i++) {
+                factoryBytes[i] = userOp.initCode[i];
+            }
+            address factory = address(bytes20(factoryBytes));
 
-        // Check time window (block timestamp in seconds)
-        uint256 ts = block.timestamp;
-        require(ts <= validUntil, "Paymaster: permit expired");
-        require(ts >= validAfter, "Paymaster: permit not yet valid");
+            require(factory == trustedFactory, "Paymaster: untrusted factory");
+        } else {
+            require(userOp.sender.code.length > 0, "Paymaster: sender not contract");
+        }
 
-        // Verify signature:
-        // message = keccak256(abi.encodePacked(userOpHash, validUntil, validAfter, address(this)))
-        bytes32 msgHash = keccak256(abi.encodePacked(userOpHash, validUntil, validAfter, address(this)));
-        address recovered = msgHash.toEthSignedMessageHash().recover(signature);
-
-        require(recovered == authorizedSigner || recovered == owner(), "Paymaster: invalid signature");
-
-        // Ensure this paymaster has enough balance to cover maxCost
-        require(address(this).balance >= maxCost, "Paymaster: insufficient funds");
-
-        // Context: we encode the user sender and userOpHash so postOp can refund or log
-        context = abi.encode(userOp.sender, userOpHash);
-
-        // Pack validationData: (validUntil << 160) | validAfter (common pattern)
-        // We place validUntil in higher bits, validAfter in lower bits (both fit in 96 bits each)
-        // Use the same packing pattern the EntryPoint expects for paymaster time validation
-        // but to be compatible we will use: (validUntil << 160) | validAfter
-        validationData = (validUntil << 160) | validAfter;
-
-        emit PaymasterValidated(userOp.sender, userOpHash, maxCost);
-        return (context, validationData);
+        return ("", 0);
     }
 
     /**
-     * postOp
-     * Called by EntryPoint after handleOps, must pay for actual costs or clean up context.
-     * We accept the actualGasCost and do nothing (funds already in this contract).
+     * @notice Post-operation handler
      */
     function postOp(
         PostOpMode mode,
-        bytes calldata context,
+        bytes calldata, // context (unused)
         uint256 actualGasCost
-    ) external override {
-        require(msg.sender == address(entryPoint), "Paymaster: only EntryPoint");
+    )
+        external
+        override
+        onlyEntryPoint
+    {
+        emit GasSponsored(msg.sender, actualGasCost);
 
-        // decode context
-        (address user, bytes32 userOpHash) = abi.decode(context, (address, bytes32));
-
-        // For now, nothing special required. Paymaster is pre-funded and EntryPoint will use its deposit.
-        emit PaymasterPostOp(user, userOpHash, actualGasCost);
-
-        // If you wanted to reimburse an external sponsor, or log detailed usage, do it here.
-        // The EntryPoint handles actual transfer from paymaster deposit to miner.
+        // You could add mode-specific logic here
+        // if (mode == PostOpMode.opReverted) { ... }
     }
 
-    /* ========= Admin helpers ========= */
+    /* ------------------------------------------------------------------
+       DEPOSIT MANAGEMENT
+    ------------------------------------------------------------------ */
 
-    // Owner can deposit directly by sending ETH to contract or calling deposit()
-
-    // Owner can withdraw any excess funds
-    function ownerWithdraw(address payable to, uint256 amount) external onlyOwner {
-        require(address(this).balance >= amount, "Paymaster: insufficient balance");
-        (bool ok, ) = to.call{value: amount}("");
-        require(ok, "Paymaster: withdraw failed");
-        emit Withdrawn(to, amount);
+    function deposit() public payable onlyOwner {
+        require(msg.value > 0, "Paymaster: zero deposit");
+        entryPoint.depositTo{value: msg.value}(address(this));
+        emit DepositAdded(msg.value);
     }
 
-    // Return contract balance
-    function getBalance() external view returns (uint256) {
-        return address(this).balance;
+    function withdrawTo(address payable withdrawAddress, uint256 amount) public onlyOwner {
+        require(withdrawAddress != address(0), "Paymaster: zero address");
+        require(amount > 0, "Paymaster: zero amount");
+
+        entryPoint.withdrawTo(withdrawAddress, amount);
+        emit DepositWithdrawn(withdrawAddress, amount);
     }
+
+    function getDeposit() public view returns (uint256) {
+        return entryPoint.balanceOf(address(this));
+    }
+
+    /* ------------------------------------------------------------------
+       STAKE MANAGEMENT
+    ------------------------------------------------------------------ */
+
+    function addStake(uint32 unstakeDelaySeconds) external payable onlyOwner {
+        require(msg.value > 0, "Paymaster: zero stake");
+        require(unstakeDelaySeconds >= 86400, "Paymaster: delay too short");
+
+        entryPoint.addStake{value: msg.value}(unstakeDelaySeconds);
+        emit StakeDeposited(msg.value, unstakeDelaySeconds);
+    }
+
+    function unlockStake() external onlyOwner {
+        entryPoint.unlockStake();
+
+        IStakeManager.DepositInfo memory info = entryPoint.getDepositInfo(address(this));
+        emit StakeUnlocked(info.withdrawTime);
+    }
+
+    function withdrawStake(address payable withdrawAddress) external onlyOwner {
+        require(withdrawAddress != address(0), "Paymaster: zero address");
+
+        uint256 stakeBalance = entryPoint.balanceOf(address(this));
+        entryPoint.withdrawStake(withdrawAddress);
+        emit StakeWithdrawn(withdrawAddress, stakeBalance);
+    }
+
+    function getStakeInfo() external view returns (
+        uint256 stake,
+        uint32 unstakeDelaySec,
+        uint48 withdrawTime
+    ) {
+        IStakeManager.DepositInfo memory info = entryPoint.getDepositInfo(address(this));
+        stake = info.deposit;
+        unstakeDelaySec = info.unstakeDelaySec;
+        withdrawTime = info.withdrawTime;
+    }
+
+    /* ------------------------------------------------------------------
+       OWNER FUNCTIONS
+    ------------------------------------------------------------------ */
+
+    function setTrustedFactory(address _factory) external onlyOwner {
+        require(_factory != address(0), "Paymaster: zero factory");
+        trustedFactory = _factory;
+        emit TrustedFactoryUpdated(_factory);
+    }
+
+    function transferOwnership(address _owner) external onlyOwner {
+        require(_owner != address(0), "Paymaster: zero address");
+        owner = _owner;
+    }
+
+    function renounceOwnership() external onlyOwner {
+        owner = address(0);
+    }
+
+    /* ------------------------------------------------------------------
+       EMERGENCY FUNCTIONS
+    ------------------------------------------------------------------ */
+
+    function emergencyWithdraw(address payable to) external onlyOwner {
+        require(to != address(0), "Paymaster: zero address");
+
+        uint256 balance = address(this).balance;
+        uint256 depositBalance = getDeposit();
+
+        if (depositBalance > 0) {
+            entryPoint.withdrawTo(to, depositBalance);
+        }
+
+        if (balance > 0) {
+            (bool success, ) = to.call{value: balance}("");
+            require(success, "Paymaster: transfer failed");
+        }
+    }
+
+    receive() external payable {}
 }

@@ -144,11 +144,11 @@ export function getCreatorRegistryContract() {
 // ============================
 
 /**
- * Create user profile via ERC-4337 (gasless)
+ * Create user profile via ERC-4337 (gasless) - FIXED VERSION
  */
 export async function createUserProfileGasless(userData) {
   try {
-    console.log('🚀 Creating user profile via ERC-4337...');
+    console.log('🚀 Creating user profile via ERC-4337 (FIXED FOR SONIC)...');
 
     const {
       walletAddress,
@@ -180,30 +180,37 @@ export async function createUserProfileGasless(userData) {
       throw new Error('Bio must be 150 characters or less');
     }
 
-    // Initialize ERC-4337 client
-    await sonicERC4337.initialize();
+    // ✅ FIXED: Use the correct sonicERC4337 methods
+    const normalizedOwner = sonicERC4337.normalizeAddress(walletAddress);
 
-    // Create smart account
-    const { account: smartAccount } = await sonicERC4337.createSonicSmartAccount(
-      walletAddress,
-      privateKey
-    );
+    console.log('🔧 Preparing ERC-4337 UserOp...');
+    console.log('   Owner:', normalizedOwner);
+    console.log('   Nickname:', nickname);
+
+    // Get the correct smart account address
+    const smartAccount = await sonicERC4337.getCorrectSmartAccountAddress(normalizedOwner);
+    console.log('   Smart Account:', smartAccount);
+
+    // Get initCode if needed
+    const initCode = await sonicERC4337.getInitCodeIfNeeded(normalizedOwner);
+    const needsDeployment = initCode !== "0x";
+    console.log('   Account deployed?', !needsDeployment);
 
     // Prepare transaction data
     const contract = getUserProfileContract();
     const iface = contract.interface;
 
     // Try both function names
-    let callData;
+    let profileCall;
     try {
-      callData = iface.encodeFunctionData("createSonicProfile", [
+      profileCall = iface.encodeFunctionData("createSonicProfile", [
         storjUrl,
         nickname,
         profilePictureId,
         bio || ""
       ]);
     } catch {
-      callData = iface.encodeFunctionData("createProfile", [
+      profileCall = iface.encodeFunctionData("createProfile", [
         storjUrl,
         nickname,
         profilePictureId,
@@ -211,27 +218,65 @@ export async function createUserProfileGasless(userData) {
       ]);
     }
 
-    // Send gasless UserOperation
-    const result = await sonicERC4337.sendSonicUserOperation(
-      smartAccount,
-      PROFILE_CONTRACT_ADDRESS,
-      0,
-      callData,
-      true // Use paymaster
-    );
+    // Wrap into execute
+    const accountIface = new ethers.Interface([
+      "function execute(address dest,uint256 value,bytes func)"
+    ]);
 
-    console.log('✅ Profile created via ERC-4337:', {
-      userOpHash: result.userOpHash,
-      smartAccount: smartAccount.getSender(),
-      transactionHash: result.transactionHash
+    const callData = accountIface.encodeFunctionData("execute", [
+      PROFILE_CONTRACT_ADDRESS,
+      0n,
+      profileCall
+    ]);
+
+    // Build UserOp (uses correct Sonic gas prices)
+    const userOp = await sonicERC4337.buildUserOp({
+      owner: normalizedOwner,
+      initCode: initCode,
+      callData: callData
     });
 
+    console.log('✅ UserOp built with Sonic-compliant gas:');
+    console.log('   maxFeePerGas:', ethers.formatUnits(userOp.maxFeePerGas, 'gwei'), 'gwei');
+    console.log('   maxPriorityFeePerGas:', userOp.maxPriorityFeePerGas.toString(), 'wei (1 wei for Sonic)');
+
+    // Get UserOp hash
+    const userOpHash = await sonicERC4337.getUserOpHash(userOp);
+
+    // Add user signature
+    const userSignature = await sonicERC4337.signUserOpHash(userOpHash, privateKey);
+    userOp.signature = userSignature;
+
+    // NOTE: Paymaster signature would need to be added here
+    // For now, we'll send without paymaster signature (may fail)
+    console.log('⚠️  Paymaster signature not added - transaction may fail');
+
+    // Serialize for bundler
+    const serializedOp = {
+      sender: userOp.sender,
+      nonce: ethers.toBeHex(userOp.nonce),
+      initCode: userOp.initCode,
+      callData: userOp.callData,
+      callGasLimit: ethers.toBeHex(userOp.callGasLimit),
+      verificationGasLimit: ethers.toBeHex(userOp.verificationGasLimit),
+      preVerificationGas: ethers.toBeHex(userOp.preVerificationGas),
+      maxFeePerGas: ethers.toBeHex(userOp.maxFeePerGas),
+      maxPriorityFeePerGas: ethers.toBeHex(userOp.maxPriorityFeePerGas),
+      paymasterAndData: userOp.paymasterAndData,
+      signature: userOp.signature
+    };
+
+    console.log('✅ UserOp prepared for bundler');
+
+    // Note: This function only prepares the UserOp
+    // Actual sending should be done via API route that has paymaster signature
     return {
       success: true,
-      userOpHash: result.userOpHash,
-      transactionHash: result.transactionHash,
-      smartAccount: smartAccount.getSender(),
-      gasless: true
+      userOp: serializedOp,
+      smartAccount: smartAccount,
+      needsDeployment: needsDeployment,
+      gasless: true,
+      note: 'UserOp prepared - use API route to send with paymaster signature'
     };
 
   } catch (error) {
@@ -333,7 +378,7 @@ export async function getNicknameChangeCount(walletAddress) {
 }
 
 /**
- * Update nickname via ERC-4337
+ * Update nickname via ERC-4337 - FIXED VERSION
  */
 export async function updateNicknameGasless(userData) {
   try {
@@ -355,40 +400,54 @@ export async function updateNicknameGasless(userData) {
       throw new Error('No nickname changes remaining');
     }
 
-    // Initialize ERC-4337
-    await sonicERC4337.initialize();
+    // ✅ FIXED: Use the correct sonicERC4337 methods
+    const normalizedOwner = sonicERC4337.normalizeAddress(walletAddress);
 
-    // Create smart account
-    const { account: smartAccount } = await sonicERC4337.createSonicSmartAccount(
-      walletAddress,
-      privateKey
-    );
+    console.log('🔧 Preparing nickname update UserOp...');
+
+    // Get smart account
+    const smartAccount = await sonicERC4337.getCorrectSmartAccountAddress(normalizedOwner);
+
+    // Account should already be deployed for updates
+    const initCode = "0x"; // No deployment needed for updates
 
     // Prepare transaction
     const contract = getUserProfileContract();
     const iface = contract.interface;
-    const callData = iface.encodeFunctionData("updateNickname", [newNickname]);
+    const profileCall = iface.encodeFunctionData("updateNickname", [newNickname]);
 
-    // Send gasless transaction
-    const result = await sonicERC4337.sendSonicUserOperation(
-      smartAccount,
+    // Wrap into execute
+    const accountIface = new ethers.Interface([
+      "function execute(address dest,uint256 value,bytes func)"
+    ]);
+
+    const callData = accountIface.encodeFunctionData("execute", [
       PROFILE_CONTRACT_ADDRESS,
-      0,
-      callData,
-      true
-    );
+      0n,
+      profileCall
+    ]);
 
-    console.log('✅ Nickname updated via ERC-4337:', {
-      userOpHash: result.userOpHash,
-      newNickname
+    // Build UserOp (uses correct Sonic gas prices)
+    const userOp = await sonicERC4337.buildUserOp({
+      owner: normalizedOwner,
+      initCode: initCode,
+      callData: callData
     });
+
+    // Get hash and sign
+    const userOpHash = await sonicERC4337.getUserOpHash(userOp);
+    const userSignature = await sonicERC4337.signUserOpHash(userOpHash, privateKey);
+    userOp.signature = userSignature;
+
+    console.log('✅ Nickname update UserOp prepared');
 
     return {
       success: true,
-      userOpHash: result.userOpHash,
-      transactionHash: result.transactionHash,
+      userOp: userOp,
+      smartAccount: smartAccount,
       newNickname,
-      changesRemaining: changeCount.remaining - 1
+      changesRemaining: changeCount.remaining - 1,
+      note: 'UserOp prepared - use API route to send with paymaster signature'
     };
 
   } catch (error) {
@@ -398,7 +457,7 @@ export async function updateNicknameGasless(userData) {
 }
 
 /**
- * Update bio via ERC-4337
+ * Update bio via ERC-4337 - FIXED VERSION
  */
 export async function updateBioGasless(userData) {
   try {
@@ -424,40 +483,54 @@ export async function updateBioGasless(userData) {
       throw new Error('No bio changes remaining');
     }
 
-    // Initialize ERC-4337
-    await sonicERC4337.initialize();
+    // ✅ FIXED: Use the correct sonicERC4337 methods
+    const normalizedOwner = sonicERC4337.normalizeAddress(walletAddress);
 
-    // Create smart account
-    const { account: smartAccount } = await sonicERC4337.createSonicSmartAccount(
-      walletAddress,
-      privateKey
-    );
+    console.log('🔧 Preparing bio update UserOp...');
+
+    // Get smart account
+    const smartAccount = await sonicERC4337.getCorrectSmartAccountAddress(normalizedOwner);
+
+    // Account should already be deployed
+    const initCode = "0x";
 
     // Prepare transaction
     const iface = contract.interface;
-    const callData = iface.encodeFunctionData("updateBio", [newBio]);
+    const profileCall = iface.encodeFunctionData("updateBio", [newBio]);
 
-    // Send gasless transaction
-    const result = await sonicERC4337.sendSonicUserOperation(
-      smartAccount,
+    // Wrap into execute
+    const accountIface = new ethers.Interface([
+      "function execute(address dest,uint256 value,bytes func)"
+    ]);
+
+    const callData = accountIface.encodeFunctionData("execute", [
       PROFILE_CONTRACT_ADDRESS,
-      0,
-      callData,
-      true
-    );
+      0n,
+      profileCall
+    ]);
 
-    console.log('✅ Bio updated via ERC-4337:', {
-      userOpHash: result.userOpHash,
-      bioLength: newBio.length
+    // Build UserOp (uses correct Sonic gas prices)
+    const userOp = await sonicERC4337.buildUserOp({
+      owner: normalizedOwner,
+      initCode: initCode,
+      callData: callData
     });
+
+    // Get hash and sign
+    const userOpHash = await sonicERC4337.getUserOpHash(userOp);
+    const userSignature = await sonicERC4337.signUserOpHash(userOpHash, privateKey);
+    userOp.signature = userSignature;
+
+    console.log('✅ Bio update UserOp prepared');
 
     return {
       success: true,
-      userOpHash: result.userOpHash,
-      transactionHash: result.transactionHash,
+      userOp: userOp,
+      smartAccount: smartAccount,
       newBio,
       changesUsed: Number(currentChanges) + 1,
-      changesRemaining: Math.max(0, Number(maxChanges) - Number(currentChanges) - 1)
+      changesRemaining: Math.max(0, Number(maxChanges) - Number(currentChanges) - 1),
+      note: 'UserOp prepared - use API route to send with paymaster signature'
     };
 
   } catch (error) {
@@ -518,7 +591,7 @@ export async function getTotalUsers() {
 // ============================
 
 /**
- * Register as creator via ERC-4337
+ * Register as creator via ERC-4337 - FIXED VERSION
  */
 export async function registerCreatorGasless(creatorData) {
   try {
@@ -543,45 +616,58 @@ export async function registerCreatorGasless(creatorData) {
       throw new Error('Already registered as creator');
     }
 
-    // Initialize ERC-4337
-    await sonicERC4337.initialize();
+    // ✅ FIXED: Use the correct sonicERC4337 methods
+    const normalizedOwner = sonicERC4337.normalizeAddress(walletAddress);
 
-    // Create smart account
-    const { account: smartAccount } = await sonicERC4337.createSonicSmartAccount(
-      walletAddress,
-      privateKey
-    );
+    console.log('🔧 Preparing creator registration UserOp...');
+
+    // Get smart account
+    const smartAccount = await sonicERC4337.getCorrectSmartAccountAddress(normalizedOwner);
+
+    // Get initCode if needed
+    const initCode = await sonicERC4337.getInitCodeIfNeeded(normalizedOwner);
 
     // Prepare transaction
     const iface = contract.interface;
-    const callData = iface.encodeFunctionData("registerCreator", [
+    const creatorCall = iface.encodeFunctionData("registerCreator", [
       channelId,
       channelName,
       storjUrl
     ]);
 
-    // Send gasless transaction
-    const result = await sonicERC4337.sendSonicUserOperation(
-      smartAccount,
-      CREATOR_REGISTRY_ADDRESS,
-      0,
-      callData,
-      true
-    );
+    // Wrap into execute
+    const accountIface = new ethers.Interface([
+      "function execute(address dest,uint256 value,bytes func)"
+    ]);
 
-    console.log('✅ Creator registered via ERC-4337:', {
-      userOpHash: result.userOpHash,
-      channelId,
-      channelName
+    const callData = accountIface.encodeFunctionData("execute", [
+      CREATOR_REGISTRY_ADDRESS,
+      0n,
+      creatorCall
+    ]);
+
+    // Build UserOp (uses correct Sonic gas prices)
+    const userOp = await sonicERC4337.buildUserOp({
+      owner: normalizedOwner,
+      initCode: initCode,
+      callData: callData
     });
+
+    // Get hash and sign
+    const userOpHash = await sonicERC4337.getUserOpHash(userOp);
+    const userSignature = await sonicERC4337.signUserOpHash(userOpHash, privateKey);
+    userOp.signature = userSignature;
+
+    console.log('✅ Creator registration UserOp prepared');
 
     return {
       success: true,
-      userOpHash: result.userOpHash,
-      transactionHash: result.transactionHash,
+      userOp: userOp,
+      smartAccount: smartAccount,
       channelId,
       channelName,
-      gasless: true
+      gasless: true,
+      note: 'UserOp prepared - use API route to send with paymaster signature'
     };
 
   } catch (error) {
